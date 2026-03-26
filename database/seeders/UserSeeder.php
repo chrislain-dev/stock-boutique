@@ -13,24 +13,24 @@ class UserSeeder extends Seeder
     {
         User::create([
             'name'      => 'Administrateur',
-            'email'     => 'admin@techshop.bj',
-            'password'  => Hash::make('admin123'),
+            'email'     => 'josemario@vortex-itech.site',
+            'password'  => Hash::make('Motdepasse123'),
             'role'      => UserRole::ADMIN,
             'is_active' => true,
         ]);
 
         User::create([
-            'name'      => 'Vendeur Test',
-            'email'     => 'vendeur@techshop.bj',
-            'password'  => Hash::make('vendeur123'),
+            'name'      => 'Khalissa',
+            'email'     => 'khalissacyria@gmail.com',
+            'password'  => Hash::make('Motdepasse123'),
             'role'      => UserRole::VENDEUR,
             'is_active' => true,
         ]);
 
         User::create([
             'name'      => 'Vendeur Sextoys Test',
-            'email'     => 'vendeur-sextoys@techshop.bj',
-            'password'  => Hash::make('vendeur123'),
+            'email'     => 'vendeur-sextoys@vortex-itech.site',
+            'password'  => Hash::make('Motdepasse123'),
             'role'      => UserRole::VENDEUR_SEXTOYS,
             'is_active' => true,
         ]);

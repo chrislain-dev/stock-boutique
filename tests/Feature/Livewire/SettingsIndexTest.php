@@ -39,12 +39,12 @@ class SettingsIndexTest extends TestCase
 
     public function test_settings_are_loaded_on_mount(): void
     {
-        Setting::set('boutique.nom', 'TechShop BJ');
+        Setting::set('boutique.nom', 'Vortex iTech');
         Cache::flush();
 
         Livewire::actingAs($this->createAdmin())
             ->test(Index::class)
-            ->assertSet('nom', 'TechShop BJ');
+            ->assertSet('nom', 'Vortex iTech');
     }
 
     public function test_default_active_tab_is_general(): void
@@ -108,7 +108,7 @@ class SettingsIndexTest extends TestCase
 
         Livewire::actingAs($this->createAdmin())
             ->test(Index::class)
-            ->set('nom', 'TechShop')
+            ->set('nom', 'Vortex iTech')
             ->set('logo', $image)
             ->call('saveGeneral')
             ->assertHasNoErrors();
@@ -125,7 +125,7 @@ class SettingsIndexTest extends TestCase
 
         $component = Livewire::actingAs($this->createAdmin())
             ->test(Index::class)
-            ->set('nom', 'TechShop')
+            ->set('nom', 'Vortex iTech')
             ->set('logo', $image)
             ->call('saveGeneral');
 

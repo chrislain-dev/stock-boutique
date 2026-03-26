@@ -20,13 +20,13 @@ class SettingTest extends TestCase
     {
         Setting::create([
             'key'   => 'boutique.nom',
-            'value' => 'TechShop BJ',
+            'value' => 'Vortex iTech',
             'type'  => 'string',
             'group' => 'boutique',
             'label' => 'Nom boutique',
         ]);
 
-        $this->assertEquals('TechShop BJ', Setting::get('boutique.nom'));
+        $this->assertEquals('Vortex iTech', Setting::get('boutique.nom'));
     }
 
     public function test_get_returns_default_when_key_not_found(): void

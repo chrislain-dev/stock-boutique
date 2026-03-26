@@ -7,7 +7,7 @@ return [
     | Informations de la boutique
     |--------------------------------------------------------------------------
     */
-    'nom'        => env('BOUTIQUE_NOM', 'Ma Boutique'),
+    'nom'        => env('BOUTIQUE_NOM', 'Vortex Itech'),
     'slogan'     => env('BOUTIQUE_SLOGAN', ''),
     'telephone'  => env('BOUTIQUE_TELEPHONE', ''),
     'email'      => env('BOUTIQUE_EMAIL', ''),

@@ -178,7 +178,7 @@
             <x-mary-input label="Nom complet" wire:model="name"
                           placeholder="Prénom Nom" icon="o-user"/>
             <x-mary-input label="Adresse email" wire:model="email"
-                          type="email" placeholder="email@techshop.bj" icon="o-envelope"/>
+                          type="email" placeholder="email@vortex-itech.site" icon="o-envelope"/>
             <x-mary-select label="Rôle" wire:model="role"
                            :options="$roles" option-value="id" option-label="name"
                            icon="o-shield-check"/>

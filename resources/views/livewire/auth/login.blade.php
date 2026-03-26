@@ -252,7 +252,7 @@
                     label="Adresse email"
                     wire:model="email"
                     type="email"
-                    placeholder="admin@techshop.bj"
+                    placeholder="josemario@vortex-itech.site"
                     icon="o-envelope"
                     autofocus
                 />

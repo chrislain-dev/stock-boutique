@@ -12,8 +12,8 @@ enum UserRole: string
     {
         return match ($this) {
             self::ADMIN   => 'Administrateur',
-            self::VENDEUR => 'Vendeur',
-            self::VENDEUR_SEXTOYS => 'Vendeur Sextoys',
+            self::VENDEUR => 'Vendeur(se)',
+            self::VENDEUR_SEXTOYS => 'Vendeur(se) Sextoys',
         };
     }
 
