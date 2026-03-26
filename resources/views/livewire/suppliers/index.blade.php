@@ -24,7 +24,7 @@
     </div>
 
     {{-- Stats --}}
-    <div class="grid grid-cols-4 gap-3 mb-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <div class="bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-sky-50 flex items-center justify-center shrink-0">
                 <x-heroicon-o-truck class="w-4.5 h-4.5 text-sky-700"/>
@@ -64,9 +64,9 @@
     </div>
 
     {{-- Table --}}
-    <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+    <div class="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
         {{-- En-tête --}}
-        <div class="grid grid-cols-[2.5fr_1.5fr_1.2fr_1fr_1fr_90px] px-5 py-2.5 border-b border-gray-100 bg-gray-50">
+        <div class="grid grid-cols-[2.5fr_1.5fr_1.2fr_1fr_1fr_90px] px-5 py-2.5 border-b border-gray-100 bg-gray-50 min-w-175">
             <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Fournisseur</span>
             <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Téléphone</span>
             <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Pays</span>
@@ -77,7 +77,7 @@
 
         {{-- Lignes --}}
         @forelse($suppliers as $supplier)
-        <div class="grid grid-cols-[2.5fr_1.5fr_1.2fr_1fr_1fr_90px] px-5 py-3.5 border-b border-gray-100 last:border-none items-center hover:bg-gray-50 transition-colors group">
+        <div class="grid grid-cols-[2.5fr_1.5fr_1.2fr_1fr_1fr_90px] px-5 py-3.5 border-b border-gray-100 last:border-none items-center hover:bg-gray-50 transition-colors group min-w-175">
 
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl flex items-center justify-center text-[12px] font-semibold shrink-0"
@@ -144,7 +144,7 @@
         :title="$editingId ? 'Modifier le fournisseur' : 'Nouveau fournisseur'"
         box-class="max-w-2xl">
         <x-mary-form wire:submit="save">
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <x-mary-input label="Nom" wire:model="name" placeholder="Ex: TechImport Cotonou" icon="o-building-office" required/>
                 <x-mary-input label="Pays" wire:model="country" placeholder="Ex: Bénin, Togo..." icon="o-globe-alt"/>
                 <x-mary-input label="Téléphone principal" wire:model="phone" placeholder="+229 01 XX XX XX" icon="o-phone" required/>

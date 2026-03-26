@@ -1,4 +1,4 @@
-<div x-data="saleCreate()" x-init="init()">
+<div x-data="saleCreate">
 
     <style>
         @keyframes slideUp {
@@ -282,14 +282,14 @@
                         <label class="f-label">Nom du client</label>
                         <div class="relative">
                             <x-heroicon-o-user class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"/>
-                            <input wire:model="customer_name" placeholder="Optionnel" class="f-input pl"/>
+                            <input wire:model="customer_name" placeholder="Optionnel" name="name" class="f-input pl"/>
                         </div>
                     </div>
                     <div>
                         <label class="f-label">Téléphone</label>
                         <div class="relative">
                             <x-heroicon-o-phone class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"/>
-                            <input wire:model="customer_phone" placeholder="Optionnel" class="f-input pl font-mono"/>
+                            <input wire:model="customer_phone" placeholder="Optionnel" name="phone" class="f-input pl font-mono"/>
                         </div>
                     </div>
                 </div>
@@ -320,71 +320,99 @@
 
             <div class="px-5 py-4 border-b border-gray-50">
                 <p class="text-sm font-semibold text-gray-900">Ajouter un produit</p>
-                <p class="text-xs text-gray-400 mt-0.5">Scan IMEI ou sélection dans la liste</p>
+                <p class="text-xs text-gray-400 mt-0.5">Recherchez par nom, marque ou IMEI</p>
             </div>
 
-            <div class="px-5 py-5 space-y-5">
+            <div class="px-5 py-5">
 
-                {{-- IMEI --}}
-                <div>
-                    <p class="f-label">Scanner / Saisir IMEI</p>
-                    <div class="flex gap-2">
-                        <div class="relative flex-1">
-                            <x-heroicon-o-qr-code class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"/>
-                            <svg wire:loading wire:target="searchByImei"
-                                 class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                                 style="animation: spin .7s linear infinite" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/>
-                            </svg>
-                            <input wire:model="search_imei"
-                                   wire:keydown.enter="searchByImei"
-                                   type="text"
-                                   placeholder="Ex: 35xxxxxxxxxx"
-                                   class="f-input pl font-mono"
-                                   autofocus/>
-                        </div>
-                        <button wire:click="searchByImei"
-                                class="h-9.5 w-10 rounded-xl bg-gray-900 text-white flex items-center justify-center
-                                       hover:bg-gray-800 transition-colors duration-150 shrink-0">
-                            <x-heroicon-o-magnifying-glass class="w-4 h-4"/>
-                        </button>
+                {{-- Champ de recherche unique --}}
+                <div class="relative mb-3">
+                    <x-heroicon-o-magnifying-glass class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10"/>
+                    <div wire:loading wire:target="updatedSearchQuery"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 z-10">
+                        <svg class="w-4 h-4 text-gray-300" style="animation: spin .7s linear infinite"
+                            fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/>
+                        </svg>
                     </div>
-                    @error('search_imei')
-                    <p class="f-error error-shake">
-                        <x-heroicon-o-exclamation-circle class="w-3.5 h-3.5 shrink-0"/>
-                        {{ $message }}
-                    </p>
-                    @enderror
-                    @if($search_error)
-                    <p class="f-error">
+                    <input
+                        wire:model.live.debounce.250ms="search_query"
+                        type="text"
+                        placeholder="iPhone 15, Samsung, 35xxxxxxx..."
+                        class="f-input pl font-[inherit]"
+                        autofocus
+                    />
+                </div>
+
+                {{-- Résultats --}}
+                @if(strlen($search_query) > 0)
+                    @if(count($availableProducts) > 0)
+                        <div class="space-y-1.5 max-h-85 overflow-y-auto
+                            [&::-webkit-scrollbar]:w-0.75
+                            [&::-webkit-scrollbar-thumb]:bg-gray-200
+                            [&::-webkit-scrollbar-thumb]:rounded-full">
+                            @foreach($availableProducts as $p)
+                                <button
+                                    wire:click="selectProduct({{ $p['id'] }})"
+                                    class="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl
+                                        border border-gray-100 bg-gray-50/60 text-left
+                                        hover:border-gray-900 hover:bg-gray-50
+                                        transition-all duration-150 group"
+                                >
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-gray-900 truncate">{{ $p['name'] }}</p>
+                                        <p class="text-[12px] font-mono font-semibold text-gray-500 tracking-wider mt-0.5">
+                                            {{ trim(chunk_split($p['identifier'], 4, ' ')) }}
+                                        </p>
+                                    </div>
+                                    <div class="shrink-0 text-right">
+                                        <p class="text-sm font-bold text-gray-900 tabular-nums">
+                                            {{ number_format($p['price'], 0, ',', ' ') }}
+                                            <span class="text-[10px] font-normal text-gray-400">{{ config('boutique.devise_symbole') }}</span>
+                                        </p>
+                                        <div class="flex items-center justify-end gap-1 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <x-heroicon-o-plus class="w-3 h-3 text-gray-500"/>
+                                            <span class="text-[10px] text-gray-500">Ajouter</span>
+                                        </div>
+                                    </div>
+                                </button>
+                            @endforeach
+                        </div>
+
+                        @if(count($availableProducts) === 15)
+                            <p class="text-[11px] text-gray-400 text-center mt-2">
+                                Affichage limité à 15 résultats — affinez votre recherche
+                            </p>
+                        @endif
+
+                    @else
+                        <div class="flex flex-col items-center py-8 text-center">
+                            <div class="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center mb-2">
+                                <x-heroicon-o-magnifying-glass class="w-5 h-5 text-gray-300"/>
+                            </div>
+                            <p class="text-sm text-gray-400 font-medium">Aucun résultat</p>
+                            <p class="text-xs text-gray-300 mt-0.5">Essayez un autre nom ou IMEI</p>
+                        </div>
+                    @endif
+
+                @else
+                    {{-- État initial --}}
+                    <div class="flex flex-col items-center py-8 text-center">
+                        <div class="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center mb-2">
+                            <x-heroicon-o-qr-code class="w-5 h-5 text-gray-300"/>
+                        </div>
+                        <p class="text-sm text-gray-400">Tapez pour rechercher</p>
+                        <p class="text-xs text-gray-300 mt-0.5">Nom, marque, IMEI ou numéro de série</p>
+                    </div>
+                @endif
+
+                @if($search_error)
+                    <p class="f-error mt-2">
                         <x-heroicon-o-exclamation-circle class="w-3.5 h-3.5 shrink-0"/>
                         {{ $search_error }}
                     </p>
-                    @endif
-                    <p class="text-[10px] text-gray-300 mt-1.5">Appuyez sur Entrée pour rechercher</p>
-                </div>
-
-                {{-- Séparateur --}}
-                <div class="relative">
-                    <div class="absolute inset-0 flex items-center">
-                        <div class="w-full border-t border-gray-100"></div>
-                    </div>
-                    <div class="relative flex justify-center">
-                        <span class="bg-white px-3 text-[11px] font-bold uppercase tracking-widest text-gray-300">ou</span>
-                    </div>
-                </div>
-
-                {{-- Sélection liste --}}
-                <div>
-                    <label class="f-label">Choisir dans la liste</label>
-                    <select wire:model.live="search_product_id" class="f-select">
-                        <option value="">Sélectionner un produit...</option>
-                        @foreach($availableProducts as $p)
-                        <option value="{{ $p['id'] }}">{{ $p['name'] }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                @endif
             </div>
         </div>
 
@@ -411,10 +439,35 @@
                 @forelse($items as $index => $item)
                 <div class="cart-item mb-2.5 cart-item-enter"
                      style="animation-delay: {{ $index * 40 }}ms">
+
+                    {{-- Nom + identifiant + bouton supprimer --}}
                     <div class="flex items-start justify-between mb-3">
                         <div class="flex-1 min-w-0 pr-2">
                             <p class="text-sm font-medium text-gray-900 truncate">{{ $item['name'] }}</p>
-                            <p class="text-[11px] font-mono text-gray-400 mt-0.5">{{ $item['identifier'] }}</p>
+                            @if($item['identifier'] && $item['identifier'] !== '—')
+                            <div x-data="{ copied: false }"
+                                class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-dashed border-gray-200 bg-gray-50/80 group mt-0.5">
+                                <span class="text-[13px] font-mono font-bold text-gray-700 tracking-wider select-all">
+                                    {{ trim(chunk_split($item['identifier'], 4, ' ')) }}
+                                </span>
+                                <button
+                                    @click="
+                                        navigator.clipboard.writeText('{{ $item['identifier'] }}');
+                                        copied = true;
+                                        setTimeout(() => copied = false, 2000);
+                                    "
+                                    class="shrink-0 text-gray-300 hover:text-gray-600 transition-colors duration-150"
+                                    :title="copied ? 'Copié !' : 'Copier'"
+                                >
+                                    <svg x-show="!copied" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                        <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                                    </svg>
+                                    <svg x-show="copied" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                        <path d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            @endif
                         </div>
                         <button wire:click="removeItem({{ $index }})"
                                 class="w-6 h-6 rounded-lg flex items-center justify-center text-gray-300
@@ -423,25 +476,46 @@
                         </button>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-2">
+                    {{-- ── Champs : Qté (si non-sérialisé) + Prix + Remise + Total ── --}}
+                    <div class="grid {{ $item['is_serialized'] ? 'grid-cols-3' : 'grid-cols-4' }} gap-2">
+
+                        {{-- Quantité — uniquement pour accessoires / sextoys --}}
+                        @if(!$item['is_serialized'])
+                        <div>
+                            <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Qté</p>
+                            <input
+                                type="number"
+                                class="cart-input"
+                                min="1"
+                                value="{{ $item['quantity'] }}"
+                                wire:change="updateItemPrice({{ $index }}, 'quantity', $event.target.value)"
+                            />
+                        </div>
+                        @endif
+
+                        {{-- Prix unitaire --}}
                         <div>
                             <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Prix</p>
                             <div class="relative">
-                                <input type="number" class="cart-input pr-6"
+                                <input type="number" class="cart-input pr-6" min="0" step="500"
                                        value="{{ $item['unit_price'] }}"
                                        wire:change="updateItemPrice({{ $index }}, 'unit_price', $event.target.value)"/>
                                 <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-400">{{ config('boutique.devise_symbole') }}</span>
                             </div>
                         </div>
+
+                        {{-- Remise --}}
                         <div>
                             <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Remise</p>
                             <div class="relative">
-                                <input type="number" class="cart-input pr-6"
+                                <input type="number" class="cart-input pr-6" min="0" step="500"
                                        value="{{ $item['discount'] }}"
                                        wire:change="updateItemPrice({{ $index }}, 'discount', $event.target.value)"/>
                                 <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-400">{{ config('boutique.devise_symbole') }}</span>
                             </div>
                         </div>
+
+                        {{-- Total ligne --}}
                         <div>
                             <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Total</p>
                             <p class="text-sm font-bold text-gray-900 pt-1">
@@ -449,6 +523,7 @@
                                 <span class="text-[10px] font-normal text-gray-400">{{ config('boutique.devise_symbole') }}</span>
                             </p>
                         </div>
+
                     </div>
                 </div>
                 @empty
@@ -541,7 +616,7 @@
                         <label class="f-label">Montant payé</label>
                         <div class="relative">
                             <x-heroicon-o-banknotes class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"/>
-                            <input wire:model.live="paid_amount" type="number"
+                            <input wire:model.live="paid_amount" type="number" min="0" step="500"
                                    class="f-input pl pr" placeholder="0"/>
                             <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 select-none">
                                 {{ config('boutique.devise_symbole') }}
@@ -627,6 +702,7 @@
                 @endif
 
                 {{-- Toggle troc --}}
+                @if(!auth()->user()->isVendeurSextoys())
                 <div class="border-t border-gray-100 pt-4">
                     <label class="flex items-center justify-between cursor-pointer">
                         <div>
@@ -714,7 +790,7 @@
                                 <div>
                                     <label class="f-label">Valeur de reprise <span>*</span></label>
                                     <div class="relative">
-                                        <input wire:model.live="trade_in_value" type="number" min="0"
+                                        <input wire:model.live="trade_in_value" type="number" min="0" step="500"
                                             placeholder="0"
                                             class="f-input pr" style="border-color: #fde68a; background: #fff;"/>
                                         <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-amber-500 select-none font-medium">
@@ -745,7 +821,7 @@
                                     <label class="f-label">Santé batterie</label>
                                     <div class="relative">
                                         <input wire:model="trade_in_battery"
-                                            type="number" min="0" max="100"
+                                            type="number" min="0" max="100" step="1"
                                             placeholder="Ex: 85"
                                             class="f-input pr" style="border-color: #fde68a; background: #fff;"/>
                                         <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-amber-500 select-none">%</span>
@@ -777,6 +853,7 @@
                     </div>
                     @endif
                 </div>
+                @endif
 
                 {{-- Notes --}}
                 <div>
@@ -857,7 +934,35 @@
                         <div class="flex-1 min-w-0 pr-4">
                             <p class="text-sm font-medium text-gray-900 truncate">{{ $item['name'] }}</p>
                             <div class="flex items-center gap-2 mt-0.5">
-                                <p class="text-[11px] font-mono text-gray-400">{{ $item['identifier'] }}</p>
+                                @if(!$item['is_serialized'])
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600">
+                                    Qté : {{ $item['quantity'] }}
+                                </span>
+                                @endif
+                                @if($item['identifier'] && $item['identifier'] !== '—')
+                                <div x-data="{ copied: false }"
+                                    class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-dashed border-gray-200 bg-gray-50/80 group">
+                                    <span class="text-[12px] font-mono font-semibold text-gray-600 tracking-wider select-all">
+                                        {{ trim(chunk_split($item['identifier'], 4, ' ')) }}
+                                    </span>
+                                    <button
+                                        @click="
+                                            navigator.clipboard.writeText('{{ $item['identifier'] }}');
+                                            copied = true;
+                                            setTimeout(() => copied = false, 2000);
+                                        "
+                                        class="shrink-0 text-gray-300 hover:text-gray-600 transition-colors duration-150"
+                                        :title="copied ? 'Copié !' : 'Copier'"
+                                    >
+                                        <svg x-show="!copied" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                            <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                                        </svg>
+                                        <svg x-show="copied" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                            <path d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                                @endif
                                 @if($item['discount'] > 0)
                                 <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700">
                                     −{{ number_format($item['discount'], 0, ',', ' ') }} remise
@@ -925,9 +1030,138 @@
 
     @script
     <script>
-        function saleCreate() {
-            return { init() {} }
-        }
+        Alpine.data('saleCreate', () => ({
+            saving: false,
+
+            init() {
+                $wire.on('sale-success', ({ route }) => {
+                    this.launchConfetti();
+                    this.showSuccessOverlay();
+                    setTimeout(() => { window.location.href = route; }, 3200);
+                });
+            },
+
+            launchConfetti(count = 100) {
+                const COLORS = [
+                    '#18181b','#3f3f46','#a1a1aa',
+                    '#10b981','#059669',
+                    '#f59e0b','#d97706',
+                    '#6366f1','#818cf8',
+                    '#f43f5e',
+                ];
+                const SHAPES = ['rect', 'circle', 'ribbon'];
+
+                const rand     = (a, b) => a + Math.random() * (b - a);
+                const randItem = arr   => arr[Math.floor(rand(0, arr.length))];
+
+                class Particle {
+                    constructor(x, y) {
+                        this.x         = x;
+                        this.y         = y;
+                        this.vx        = rand(-9, 9);
+                        this.vy        = rand(-18, -8);
+                        this.gravity   = rand(0.2, 0.4);
+                        this.rotation  = rand(0, Math.PI * 2);
+                        this.rotSpeed  = rand(-0.25, 0.25);
+                        this.color     = randItem(COLORS);
+                        this.shape     = randItem(SHAPES);
+                        this.w         = rand(7, 16);
+                        this.h         = this.shape === 'ribbon' ? rand(3, 6) : this.w * rand(0.4, 1);
+                        this.alpha     = 1;
+                        this.decay     = rand(0.005, 0.010);
+                        this.wobble    = rand(0, Math.PI * 2);
+                        this.wobbleSpd = rand(0.05, 0.15);
+                    }
+                    update() {
+                        this.wobble += this.wobbleSpd;
+                        this.vx     += Math.sin(this.wobble) * 0.12;
+                        this.vy     += this.gravity;
+                        this.x      += this.vx;
+                        this.y      += this.vy;
+                        this.rotation += this.rotSpeed;
+                        this.alpha    -= this.decay;
+                    }
+                    draw(ctx) {
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, this.alpha);
+                        ctx.translate(this.x, this.y);
+                        ctx.rotate(this.rotation);
+                        ctx.fillStyle = this.color;
+                        if (this.shape === 'circle') {
+                            ctx.beginPath();
+                            ctx.arc(0, 0, this.w / 2, 0, Math.PI * 2);
+                            ctx.fill();
+                        } else {
+                            ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+                        }
+                        ctx.restore();
+                    }
+                }
+
+                const originX = window.innerWidth  / 2;
+                const originY = window.innerHeight * 0.45;
+
+                const canvas         = document.createElement('canvas');
+                canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;';
+                canvas.width         = window.innerWidth;
+                canvas.height        = window.innerHeight;
+                document.body.appendChild(canvas);
+
+                const ctx = canvas.getContext('2d');
+                let particles = Array.from({ length: count }, () => new Particle(originX, originY));
+
+                setTimeout(() => {
+                    for (let i = 0; i < 60; i++) {
+                        const p   = new Particle(rand(100, canvas.width - 100), rand(-20, 120));
+                        p.vy      = rand(-6, 4);
+                        p.gravity = rand(0.25, 0.45);
+                        particles.push(p);
+                    }
+                }, 180);
+
+                const loop = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    particles = particles.filter(p => p.alpha > 0);
+                    particles.forEach(p => { p.update(); p.draw(ctx); });
+                    particles.length ? requestAnimationFrame(loop) : canvas.remove();
+                };
+                requestAnimationFrame(loop);
+            },
+
+            showSuccessOverlay() {
+                const overlay = document.createElement('div');
+                overlay.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:9998;pointer-events:none;';
+                overlay.innerHTML = `
+                    <div id="_sov" style="
+                        background:#fff;border-radius:24px;padding:36px 48px;
+                        text-align:center;
+                        box-shadow:0 32px 80px rgba(0,0,0,.14),0 0 0 1px rgba(0,0,0,.04);
+                        transform:scale(0.82) translateY(12px);opacity:0;
+                        transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .3s ease;
+                    ">
+                        <div style="width:56px;height:56px;border-radius:50%;background:#dcfce7;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;">
+                            <svg width="28" height="28" fill="none" viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <p style="font-size:17px;font-weight:700;color:#18181b;margin:0 0 4px;letter-spacing:-.01em;">Vente validée !</p>
+                        <p style="font-size:13px;color:#a1a1aa;margin:0;font-weight:500;">Redirection en cours…</p>
+                    </div>
+                `;
+                document.body.appendChild(overlay);
+
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    const el = document.getElementById('_sov');
+                    if (el) { el.style.transform = 'scale(1) translateY(0)'; el.style.opacity = '1'; }
+                }));
+
+                setTimeout(() => {
+                    const el = document.getElementById('_sov');
+                    if (el) { el.style.transform = 'scale(0.94) translateY(-8px)'; el.style.opacity = '0'; }
+                    setTimeout(() => overlay.remove(), 400);
+                }, 3500);
+            },
+        }));
     </script>
     @endscript
 </div>

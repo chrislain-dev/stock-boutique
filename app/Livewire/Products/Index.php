@@ -84,33 +84,60 @@ class Index extends Component
     public function render()
     {
         // Compteurs par état
-        $stateCounts = Product::selectRaw('state, count(*) as total')
+        $user = request()->user();
+
+        $baseQuery = Product::query()
+            ->when($user->isVendeurSextoys(), fn($q) => $q->whereHas(
+                'productModel',
+                fn($q) => $q->where('category', 'sextoys')
+            ))
+            ->when(!$user->isAdmin() && !$user->isVendeurSextoys(), fn($q) => $q->whereHas(
+                'productModel',
+                fn($q) => $q->where('category', '!=', 'sextoys')
+            ));
+
+        $stateCounts = (clone $baseQuery)
+            ->selectRaw('state, count(*) as total')
             ->groupBy('state')
             ->pluck('total', 'state')
             ->toArray();
 
-        // Stats financières par état (admin)
         $stateStats = [];
-        if (auth()->user()->isAdmin()) {
-            $stateStats = Product::selectRaw('
-                state,
-                SUM(purchase_price) as total_investment,
-                SUM(client_price) as total_client_value,
-                SUM(client_price - purchase_price) as total_margin
-            ')
+        if ($user->isAdmin()) {
+            $stateStats = (clone $baseQuery)->selectRaw('
+        state,
+        SUM(purchase_price) as total_investment,
+        SUM(client_price) as total_client_value,
+        SUM(client_price - purchase_price) as total_margin
+    ')
                 ->groupBy('state')
                 ->get()
                 ->keyBy('state')
                 ->toArray();
         }
 
+        $user = request()->user();
+
         $categories = collect(ProductCategory::cases())
-            ->when(!auth()->user()->isAdmin(), fn($c) => $c->filter(
+            ->when($user->isVendeurSextoys(), fn($c) => $c->filter(
+                fn($cat) => $cat === ProductCategory::SEXTOYS
+            ))
+            ->when(!$user->isAdmin() && !$user->isVendeurSextoys(), fn($c) => $c->filter(
                 fn($cat) => $cat !== ProductCategory::SEXTOYS
-            ))->values();
+            ))
+            ->values();
 
         $products = Product::with(['productModel.brand', 'supplier'])
-            ->when(!auth()->user()->isAdmin(), fn($q) => $q->whereHas(
+            ->where(function ($q) {
+                $q->whereNotNull('imei')
+                    ->orWhereNotNull('serial_number')
+                    ->orWhereHas('productModel', fn($q) => $q->where('is_serialized', false));
+            })
+            ->when($user->isVendeurSextoys(), fn($q) => $q->whereHas(
+                'productModel',
+                fn($q) => $q->where('category', 'sextoys')
+            ))
+            ->when(!$user->isAdmin() && !$user->isVendeurSextoys(), fn($q) => $q->whereHas(
                 'productModel',
                 fn($q) => $q->where('category', '!=', 'sextoys')
             ))
@@ -122,12 +149,12 @@ class Index extends Component
             ->when(
                 $this->search,
                 fn($q) =>
-                $q->where('imei', 'like', '%' . $this->search . '%')
-                    ->orWhere('serial_number', 'like', '%' . $this->search . '%')
+                $q->where('imei', 'ilike', '%' . $this->search . '%')
+                    ->orWhere('serial_number', 'ilike', '%' . $this->search . '%')
                     ->orWhereHas(
                         'productModel',
                         fn($q) =>
-                        $q->where('name', 'like', '%' . $this->search . '%')
+                        $q->where('name', 'ilike', '%' . $this->search . '%')
                     )
             )
             ->when(

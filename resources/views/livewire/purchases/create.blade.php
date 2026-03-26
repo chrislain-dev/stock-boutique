@@ -104,29 +104,37 @@
     <div class="flex items-center mb-8 stepper">
         @foreach([1 => 'Informations', 2 => 'Produits', 3 => 'Récapitulatif'] as $num => $label)
         <div class="flex items-center {{ !$loop->last ? 'flex-1' : '' }}">
-            <div class="flex items-center gap-2.5">
-                <div class="relative w-8 h-8 shrink-0">
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="relative w-7 h-7 sm:w-8 sm:h-8 shrink-0">
                     @if($step > $num)
-                    <div class="w-8 h-8 rounded-full bg-gray-900 flex items-center justify-center check-pop">
-                        <x-heroicon-o-check class="w-3.5 h-3.5 text-white"/>
+                    <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gray-900 flex items-center justify-center check-pop">
+                        <x-heroicon-o-check class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white"/>
                     </div>
                     @elseif($step === $num)
-                    <div class="w-8 h-8 rounded-full bg-gray-900 flex items-center justify-center ring-4 ring-gray-900/10 transition-all duration-300">
+                    <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gray-900 flex items-center justify-center ring-4 ring-gray-900/10 transition-all duration-300">
                         <span class="text-xs font-bold text-white">{{ $num }}</span>
                     </div>
                     @else
-                    <div class="w-8 h-8 rounded-full bg-gray-100 border-2 border-gray-200 flex items-center justify-center transition-all duration-300">
+                    <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gray-100 border-2 border-gray-200 flex items-center justify-center transition-all duration-300">
                         <span class="text-xs font-medium text-gray-400">{{ $num }}</span>
                     </div>
                     @endif
                 </div>
-                <span class="text-sm font-medium transition-colors duration-200
+
+                {{-- Label desktop --}}
+                <span class="hidden sm:inline text-sm font-medium transition-colors duration-200
                     {{ $step === $num ? 'text-gray-900' : ($step > $num ? 'text-gray-500' : 'text-gray-300') }}">
                     {{ $label }}
                 </span>
+
+                {{-- Label mobile : étape active seulement --}}
+                @if($step === $num)
+                <span class="sm:hidden text-xs font-semibold text-gray-900">{{ $label }}</span>
+                @endif
             </div>
+
             @if(!$loop->last)
-            <div class="flex-1 h-px mx-4 step-line {{ $step > $num ? 'bg-gray-900' : 'bg-gray-200' }}"></div>
+            <div class="flex-1 h-px mx-2 sm:mx-4 step-line {{ $step > $num ? 'bg-gray-900' : 'bg-gray-200' }}"></div>
             @endif
         </div>
         @endforeach
@@ -234,7 +242,7 @@
                         <label class="block text-xs font-medium text-gray-600 mb-1.5">Montant payé</label>
                         <div class="relative">
                             <x-heroicon-o-banknotes class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"/>
-                            <input wire:model="paid_amount" type="number"
+                            <input wire:model="paid_amount" type="number" min="0" step="500"
                                    class="w-full h-9 pl-9 pr-14 text-sm border border-gray-200 rounded-xl outline-none bg-white
                                           hover:border-gray-300 focus:border-gray-400 transition-all duration-150"/>
                             <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 select-none">{{ config('boutique.devise_symbole') }}</span>
@@ -359,7 +367,7 @@
                                 Prix achat <span class="text-red-400">*</span>
                             </label>
                             <div class="relative">
-                                <input wire:model="line_unit_purchase_price" type="number"
+                                <input wire:model="line_unit_purchase_price" type="number" min="0" step="500"
                                        class="w-full h-9 pl-3 pr-8 text-sm border border-gray-200 rounded-xl outline-none bg-white
                                               hover:border-gray-300 focus:border-gray-400 transition-all duration-150"/>
                                 <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 select-none">{{ config('boutique.devise_symbole') }}</span>
@@ -378,7 +386,7 @@
                                 Prix client <span class="text-red-400">*</span>
                             </label>
                             <div class="relative">
-                                <input wire:model="line_unit_client_price" type="number"
+                                <input wire:model="line_unit_client_price" type="number" min="0" step="500"
                                        class="w-full h-9 pl-3 pr-8 text-sm border border-gray-200 rounded-xl outline-none bg-white
                                               hover:border-gray-300 focus:border-gray-400 transition-all duration-150"/>
                                 <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 select-none">{{ config('boutique.devise_symbole') }}</span>
@@ -396,7 +404,7 @@
                                 Prix revendeur <span class="text-red-400">*</span>
                             </label>
                             <div class="relative">
-                                <input wire:model="line_unit_reseller_price" type="number"
+                                <input wire:model="line_unit_reseller_price" type="number" min="0" step="500"
                                        class="w-full h-9 pl-3 pr-8 text-sm border border-gray-200 rounded-xl outline-none bg-white
                                               hover:border-gray-300 focus:border-gray-400 transition-all duration-150"/>
                                 <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 select-none">{{ config('boutique.devise_symbole') }}</span>
@@ -481,7 +489,7 @@
                         </label>
                         <div class="relative">
                             <x-heroicon-o-hashtag class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"/>
-                            <input wire:model="line_quantity" type="number" min="1"
+                            <input wire:model="line_quantity" type="number" min="1" step="1"
                                    class="w-full h-9 pl-9 pr-3 text-sm border border-gray-200 rounded-xl outline-none bg-white
                                           hover:border-gray-300 focus:border-gray-400 transition-all duration-150"/>
                         </div>

@@ -60,6 +60,11 @@ class User extends Authenticatable
         return $this->role === UserRole::VENDEUR;
     }
 
+    public function isVendeurSextoys(): bool
+    {
+        return $this->role === UserRole::VENDEUR_SEXTOYS;
+    }
+
     public function hasPermission(string $permission): bool
     {
         return match ($permission) {

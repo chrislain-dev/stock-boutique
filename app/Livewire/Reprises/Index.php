@@ -69,14 +69,51 @@ class Index extends Component
         $product = Product::findOrFail($this->storeProductId);
 
         DB::transaction(function () use ($product) {
+            // Trouver le ProductModel avec la bonne condition
+            $currentModel = $product->productModel;
+            $targetModelId = $product->product_model_id;
+
+            if ($this->store_condition !== $currentModel->condition?->value) {
+                $targetModel = \App\Models\ProductModel::where('brand_id',  $currentModel->brand_id)
+                    ->where('name',      $currentModel->name)
+                    ->where('category',  $currentModel->category->value)
+                    ->where('condition', $this->store_condition)
+                    ->when($currentModel->storage_gb, fn($q) => $q->where('storage_gb', $currentModel->storage_gb))
+                    ->when($currentModel->color,      fn($q) => $q->where('color',      $currentModel->color))
+                    ->when($currentModel->ram_gb,     fn($q) => $q->where('ram_gb',     $currentModel->ram_gb))
+                    ->first();
+
+                if (!$targetModel) {
+                    $targetModel = \App\Models\ProductModel::create([
+                        'name'                   => $currentModel->name,
+                        'brand_id'               => $currentModel->brand_id,
+                        'category'               => $currentModel->category->value,
+                        'condition'              => $this->store_condition,
+                        'storage_gb'             => $currentModel->storage_gb,
+                        'color'                  => $currentModel->color,
+                        'ram_gb'                 => $currentModel->ram_gb,
+                        'storage_type'           => $currentModel->storage_type,
+                        'network'                => $currentModel->network,
+                        'sim_type'               => $currentModel->sim_type,
+                        'is_serialized'          => $currentModel->is_serialized,
+                        'default_purchase_price' => $currentModel->default_purchase_price,
+                        'default_client_price'   => (int) $this->store_client_price,
+                        'default_reseller_price' => (int) $this->store_reseller_price,
+                        'is_active'              => true,
+                    ]);
+                }
+
+                $targetModelId = $targetModel->id;
+            }
+
             $product->update([
-                'location'       => ProductLocation::STORE->value,  // physiquement en boutique
-                'state'          => ProductState::TRADE_IN->value,  // ← reste dans card Reprise
-                'condition'      => $this->store_condition,
-                'client_price'   => (int) $this->store_client_price,
-                'reseller_price' => (int) $this->store_reseller_price,
-                'notes'          => $this->store_notes ?: null,
-                'updated_by'     => Auth::id(),
+                'product_model_id' => $targetModelId,
+                'location'         => ProductLocation::STORE->value,
+                'state'            => ProductState::TRADE_IN->value,
+                'client_price'     => (int) $this->store_client_price,
+                'reseller_price'   => (int) $this->store_reseller_price,
+                'notes'            => $this->store_notes ?: null,
+                'updated_by'       => Auth::id(),
             ]);
 
             StockMovement::create([

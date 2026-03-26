@@ -238,7 +238,7 @@ class ProductServiceTest extends TestCase
             'purchase_date'  => $product->purchase_date,
         ]);
 
-        $this->assertDatabaseHas('price_history', [
+        $this->assertDatabaseHas('price_histories', [
             'product_id'         => $product->id,
             'old_purchase_price' => 100000,
             'new_purchase_price' => 110000,

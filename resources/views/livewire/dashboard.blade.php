@@ -97,8 +97,20 @@
     {{-- Page header --}}
     <div class="anim-1 flex items-end justify-between mb-8">
         <div>
-            <p class="text-xs font-semibold uppercase tracking-widest text-zinc-400 mb-1">
-                {{ now()->locale('fr')->isoFormat('dddd D MMMM YYYY') }}
+            <p class="text-xs font-semibold uppercase tracking-widest text-zinc-400 mb-1"
+            x-data="{
+                now: new Date(),
+                get date() {
+                    return this.now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                },
+                get time() {
+                    return this.now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                },
+                init() { setInterval(() => this.now = new Date(), 1000); }
+            }">
+                <span x-text="date"></span>
+                <span class="text-zinc-300 mx-1">·</span>
+                <span x-text="time" class="font-mono"></span>
             </p>
             <h1 class="text-3xl font-semibold tracking-tight text-zinc-900">Tableau de bord</h1>
         </div>
@@ -111,7 +123,7 @@
     {{-- KPIs --}}
     <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
         {{-- CA Jour --}}
-        <div class="anim-1 kpi-card bg-white rounded-xl border border-zinc-100 p-5 shadow-sm">
+        <div class="anim-1 kpi-card bg-white rounded-xl border border-dashed border-zinc-100 p-5 shadow-sm">
             <div class="flex items-start justify-between mb-4">
                 <p class="text-[11px] font-semibold uppercase tracking-widest text-zinc-400">CA Aujourd'hui</p>
                 <div class="w-7 h-7 rounded-lg bg-zinc-50 flex items-center justify-center shrink-0">
@@ -125,7 +137,7 @@
         </div>
 
         {{-- CA Mois --}}
-        <div class="anim-2 kpi-card bg-white rounded-xl border border-zinc-100 p-5 shadow-sm">
+        <div class="anim-2 kpi-card bg-white rounded-xl border border-dashed border-zinc-100 p-5 shadow-sm">
             <div class="flex items-start justify-between mb-4">
                 <p class="text-[11px] font-semibold uppercase tracking-widest text-zinc-400">Ce mois</p>
                 <div class="w-7 h-7 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0">
@@ -139,7 +151,7 @@
         </div>
 
         {{-- Ventes jour --}}
-        <div class="anim-3 kpi-card bg-white rounded-xl border border-zinc-100 p-5 shadow-sm">
+        <div class="anim-3 kpi-card bg-white rounded-xl border border-dashed border-zinc-100 p-5 shadow-sm">
             <div class="flex items-start justify-between mb-4">
                 <p class="text-[11px] font-semibold uppercase tracking-widest text-zinc-400">Ventes</p>
                 <div class="w-7 h-7 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
@@ -153,7 +165,7 @@
         </div>
 
         {{-- Stock --}}
-        <div class="anim-4 kpi-card bg-white rounded-xl border border-zinc-100 p-5 shadow-sm">
+        <div class="anim-4 kpi-card bg-white rounded-xl border border-dashed border-zinc-100 p-5 shadow-sm">
             <div class="flex items-start justify-between mb-4">
                 <p class="text-[11px] font-semibold uppercase tracking-widest text-zinc-400">Stock</p>
                 <div class="w-7 h-7 rounded-lg bg-amber-50 flex items-center justify-center shrink-0">
@@ -167,7 +179,7 @@
         </div>
 
         {{-- Créances --}}
-        <div class="anim-5 kpi-card bg-white rounded-xl border border-zinc-100 p-5 shadow-sm">
+        <div class="anim-5 kpi-card bg-white rounded-xl border border-dashed border-zinc-100 p-5 shadow-sm">
             <div class="flex items-start justify-between mb-4">
                 <p class="text-[11px] font-semibold uppercase tracking-widest text-zinc-400">Créances</p>
                 <div class="w-7 h-7 rounded-lg {{ $kpis['creances'] > 0 ? 'bg-red-50' : 'bg-zinc-50' }} flex items-center justify-center shrink-0">
@@ -185,7 +197,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
 
         {{-- Graphique --}}
-        <div class="anim-6 lg:col-span-2 bg-white rounded-xl border border-zinc-100 shadow-sm">
+        <div class="anim-6 lg:col-span-2 bg-white rounded-xl border border-dashed border-zinc-100 shadow-sm">
             <div class="flex items-center justify-between px-6 pt-5 pb-4 border-b border-zinc-50">
                 <div class="section-header">
                     <h3 class="text-sm font-semibold text-zinc-900">Chiffre d'affaires</h3>
@@ -203,7 +215,7 @@
         </div>
 
         {{-- Top produits --}}
-        <div class="anim-7 bg-white rounded-xl border border-zinc-100 shadow-sm">
+        <div class="anim-7 bg-white rounded-xl border border-dashed border-zinc-100 shadow-sm">
             <div class="flex items-center justify-between px-6 pt-5 pb-4 border-b border-zinc-50">
                 <div class="section-header">
                     <h3 class="text-sm font-semibold text-zinc-900">Top produits</h3>
@@ -239,7 +251,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
         {{-- Dernières ventes --}}
-        <div class="anim-6 lg:col-span-2 bg-white rounded-xl border border-zinc-100 shadow-sm overflow-hidden">
+        <div class="anim-6 lg:col-span-2 bg-white rounded-xl border border-dashed border-zinc-100 shadow-sm overflow-hidden">
             <div class="flex items-center justify-between px-6 pt-5 pb-4 border-b border-zinc-50">
                 <div class="section-header">
                     <h3 class="text-sm font-semibold text-zinc-900">Dernières ventes</h3>
@@ -305,7 +317,7 @@
         </div>
 
         {{-- Alertes --}}
-        <div class="anim-7 bg-white rounded-xl border border-zinc-100 shadow-sm">
+        <div class="anim-7 bg-white rounded-xl border border-dashed border-zinc-100 shadow-sm">
             <div class="flex items-center justify-between px-6 pt-5 pb-4 border-b border-zinc-50">
                 <div class="section-header">
                     <h3 class="text-sm font-semibold text-zinc-900">Alertes stock</h3>

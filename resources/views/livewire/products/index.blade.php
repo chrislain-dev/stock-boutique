@@ -13,7 +13,7 @@
 
         .state-card {
             background: #fff;
-            border: 1px solid #f4f4f5;
+            border: 0.4px dashed #adabab;
             border-radius: 14px;
             padding: 20px;
             cursor: pointer;
@@ -60,7 +60,7 @@
                 Retour
             </button>
             @endif
-            @if(auth()->user()->isAdmin())
+            @if(auth()->user()->isAdmin() || auth()->user()->isVendeur() || auth()->user()->isVendeurSextoys())
             <a href="{{ route('products.create') }}"
                 class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white rounded-lg transition-all hover:-translate-y-0.5 hover:shadow-md"
                 style="background: var(--boutique-primary, #18181b);">
@@ -91,45 +91,47 @@
             ];
             $colors = $colorMap[$state->value] ?? ['bg' => 'bg-zinc-100', 'text' => 'text-zinc-600', 'dot' => 'bg-zinc-400'];
         @endphp
-        <div class="{{ $anim }} state-card" wire:click="selectState('{{ $state->value }}')">
+        @if($count > 0)
+            <div class="{{ $anim }} state-card" wire:click="selectState('{{ $state->value }}')">
 
-            {{-- Header --}}
-            <div class="flex items-start justify-between mb-4">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ $colors['bg'] }} {{ $colors['text'] }}">
-                    <span class="w-1.5 h-1.5 rounded-full {{ $colors['dot'] }}"></span>
-                    {{ $state->label() }}
-                </span>
-                <span class="text-3xl font-bold tracking-tight text-zinc-900">{{ $count }}</span>
-            </div>
+                {{-- Header --}}
+                <div class="flex items-start justify-between mb-4">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ $colors['bg'] }} {{ $colors['text'] }}">
+                        <span class="w-1.5 h-1.5 rounded-full {{ $colors['dot'] }}"></span>
+                        {{ $state->label() }}
+                    </span>
+                    <span class="text-3xl font-bold tracking-tight text-zinc-900">{{ $count }}</span>
+                </div>
 
-            {{-- Stats admin --}}
-            @if(auth()->user()->isAdmin() && $stats)
-            <div class="border-t border-zinc-50 pt-3 mt-1">
-                <div class="stat-row">
-                    <span class="text-xs text-zinc-400">Investi</span>
-                    <span class="text-xs font-semibold text-amber-600">
-                        {{ number_format($stats['total_investment'] ?? 0, 0, ',', ' ') }} {{ config('boutique.devise_symbole') }}
-                    </span>
+                {{-- Stats admin --}}
+                @if(auth()->user()->isAdmin() && $stats)
+                <div class="border-t border-zinc-50 pt-3 mt-1">
+                    <div class="stat-row">
+                        <span class="text-xs text-zinc-400">Investi</span>
+                        <span class="text-xs font-semibold text-amber-600">
+                            {{ number_format($stats['total_investment'] ?? 0, 0, ',', ' ') }} {{ config('boutique.devise_symbole') }}
+                        </span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="text-xs text-zinc-400">Valeur vente</span>
+                        <span class="text-xs font-semibold text-blue-600">
+                            {{ number_format($stats['total_client_value'] ?? 0, 0, ',', ' ') }} {{ config('boutique.devise_symbole') }}
+                        </span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="text-xs text-zinc-400">Marge potentielle</span>
+                        <span class="text-xs font-semibold {{ ($stats['total_margin'] ?? 0) >= 0 ? 'text-emerald-600' : 'text-red-500' }}">
+                            {{ number_format($stats['total_margin'] ?? 0, 0, ',', ' ') }} {{ config('boutique.devise_symbole') }}
+                        </span>
+                    </div>
                 </div>
-                <div class="stat-row">
-                    <span class="text-xs text-zinc-400">Valeur vente</span>
-                    <span class="text-xs font-semibold text-blue-600">
-                        {{ number_format($stats['total_client_value'] ?? 0, 0, ',', ' ') }} {{ config('boutique.devise_symbole') }}
-                    </span>
-                </div>
-                <div class="stat-row">
-                    <span class="text-xs text-zinc-400">Marge potentielle</span>
-                    <span class="text-xs font-semibold {{ ($stats['total_margin'] ?? 0) >= 0 ? 'text-emerald-600' : 'text-red-500' }}">
-                        {{ number_format($stats['total_margin'] ?? 0, 0, ',', ' ') }} {{ config('boutique.devise_symbole') }}
-                    </span>
-                </div>
-            </div>
-            @endif
+                @endif
 
-            <div class="flex justify-end mt-3">
-                <x-mary-icon name="o-arrow-right" class="w-3.5 h-3.5 text-zinc-300 state-arrow" />
+                <div class="flex justify-end mt-3">
+                    <x-mary-icon name="o-arrow-right" class="w-3.5 h-3.5 text-zinc-300 state-arrow" />
+                </div>
             </div>
-        </div>
+        @endif
         @endforeach
     </div>
 
@@ -189,17 +191,54 @@
             @endscope
 
             @scope('cell_identifier', $product)
-            <span class="font-mono text-xs text-zinc-500 bg-zinc-50 px-2 py-1 rounded-md">
-                {{ $product->identifier }}
-            </span>
+            @php
+                $identifier = $product->identifier;
+
+                $formattedIdentifier = $identifier
+                    ? trim(chunk_split($identifier, 4, ' '))
+                    : null;
+            @endphp
+
+            @if($identifier)
+            <div x-data="{ copied: false }"
+                class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-dashed border-gray-200 bg-gray-50/80 group">
+
+                <span class="text-[15px] font-mono font-bold text-gray-700 tracking-wider select-all">
+                    {{ $formattedIdentifier }}
+                </span>
+
+                <button
+                    @click="
+                        navigator.clipboard.writeText('{{ $identifier }}');
+                        copied = true;
+                        setTimeout(() => copied = false, 2000);
+                    "
+                    class="shrink-0 text-gray-300 hover:text-gray-600 transition-colors duration-150"
+                    :title="copied ? 'Copié !' : 'Copier'"
+                >
+                    {{-- copy --}}
+                    <svg x-show="!copied" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <rect x="9" y="9" width="13" height="13" rx="2"/>
+                        <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                    </svg>
+
+                    {{-- check --}}
+                    <svg x-show="copied" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path d="M5 13l4 4L19 7"/>
+                    </svg>
+                </button>
+            </div>
+            @else
+            <span class="text-zinc-300">—</span>
+            @endif
             @endscope
 
             @scope('cell_condition', $product)
-            @if($product->condition)
+            @if($product->productModel->condition)
                 <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium
-                    {{ $product->condition->value === 'sealed'      ? 'bg-emerald-50 text-emerald-700' :
-                      ($product->condition->value === 'refurbished' ? 'bg-blue-50 text-blue-700'      : 'bg-zinc-100 text-zinc-600') }}">
-                    {{ $product->condition->label() }}
+                    {{ $product->productModel->condition->value === 'sealed'      ? 'bg-emerald-50 text-emerald-700' :
+                      ($product->productModel->condition->value === 'refurbished' ? 'bg-blue-50 text-blue-700'      : 'bg-zinc-100 text-zinc-600') }}">
+                    {{ $product->productModel->condition?->label() }}
                 </span>
             @else
                 <span class="text-zinc-300">—</span>
@@ -225,11 +264,13 @@
                     <x-mary-icon name="o-eye" class="w-3.5 h-3.5" />
                 </a>
                 @if(auth()->user()->isAdmin())
-                <a href="{{ route('products.edit', $product->id) }}"
-                    class="p-1.5 rounded-lg text-zinc-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
-                    title="Modifier">
-                    <x-mary-icon name="o-pencil" class="w-3.5 h-3.5" />
-                </a>
+                @if($product->state->value !== 'sold')
+                    <a href="{{ route('products.edit', $product->id) }}"
+                        class="p-1.5 rounded-lg text-zinc-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+                        title="Modifier">
+                        <x-mary-icon name="o-pencil" class="w-3.5 h-3.5" />
+                    </a>
+                @endif
                 <button wire:click="confirmDelete({{ $product->id }})"
                     class="p-1.5 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors"
                     title="Supprimer">

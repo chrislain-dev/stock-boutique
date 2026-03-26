@@ -19,27 +19,28 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->report(function (\Throwable $e) {
 
+            if (app()->runningInConsole()) return;
+
+            $request = request();
+
             // Ne pas spammer pour les erreurs courantes
             if ($e instanceof \Illuminate\Auth\AuthenticationException) return;
             if ($e instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException) return;
             if ($e instanceof \Illuminate\Validation\ValidationException) return;
             if ($e instanceof \Illuminate\Auth\Access\AuthorizationException) return;
 
-            // Récupérer infos de la requête
-            $request = request();
-            $url     = $request?->fullUrl() ?? 'N/A';
-            $method  = $request?->method() ?? 'N/A';
+            $url     = $request->fullUrl();
+            $method  = $request->method();
             $user    = Auth::check()
                 ? Auth::user()->name . ' (#' . Auth::id() . ')'
                 : 'Guest';
-            $ip      = $request?->ip() ?? 'N/A';
+            $ip      = $request->ip();
 
             $code    = method_exists($e, 'getStatusCode') ? $e->getStatusCode() : 500;
             $message = $e->getMessage() ?: get_class($e);
             $file    = $e->getFile();
             $line    = $e->getLine();
 
-            // Ne notifier que les erreurs 4xx/5xx significatives
             $notify = $code >= 400 && $code !== 404 && $code !== 422 && $code !== 403;
             if ($code === 500 || ($code >= 400 && $notify)) {
 

@@ -40,6 +40,8 @@ class Product extends Model
         'purchase_date'  => 'date',
     ];
 
+    public bool $forcedByAdmin = false;
+
     // ─── Boot events ───────────────────────────────────────────
     protected static function boot()
     {
@@ -77,18 +79,28 @@ class Product extends Model
 
         // Validate state transition on update
         static::updating(function ($product) {
+            // Admin peut forcer n'importe quelle transition
+            if ($product->forcedByAdmin) return;
+
             $originalState = $product->getOriginal('state');
-            $newState = $product->state;
+            $newState      = $product->state;
 
-            if ($originalState instanceof ProductState) {
-                $originalStateEnum = $originalState;
-            } else {
-                $originalStateEnum = ProductState::tryFrom($originalState);
-            }
+            $newStateEnum = $newState instanceof ProductState
+                ? $newState
+                : ProductState::tryFrom($newState);
 
-            if ($originalStateEnum && $originalStateEnum !== $newState && !$originalStateEnum->canTransitionTo($newState)) {
+            $originalStateEnum = $originalState instanceof ProductState
+                ? $originalState
+                : ProductState::tryFrom($originalState);
+
+            if (
+                $originalStateEnum
+                && $newStateEnum
+                && $originalStateEnum !== $newStateEnum
+                && !$originalStateEnum->canTransitionTo($newStateEnum)
+            ) {
                 throw new \Exception(
-                    "Transition d'état impossible : {$originalState} → {$newState->value}"
+                    "Transition d'état impossible : {$originalStateEnum->value} → {$newStateEnum->value}"
                 );
             }
         });
@@ -162,10 +174,10 @@ class Product extends Model
         return $this->imei ?? $this->serial_number ?? 'N/A';
     }
 
-    public function getConditionAttribute(): ?\App\Enums\ProductCondition
-    {
-        return $this->productModel?->condition;
-    }
+    // public function getConditionAttribute(): ?\App\Enums\ProductCondition
+    // {
+    //     return $this->productModel?->condition;
+    // }
 
     // ─── Méthodes métier ──────────────────────────────────────
     public function transitionTo(ProductState $newState): void

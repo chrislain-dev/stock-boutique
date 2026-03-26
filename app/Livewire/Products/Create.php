@@ -107,6 +107,7 @@ class Create extends Component
         // Prepare data for validation
         $data = [
             'product_model_id' => $this->product_model_id,
+            'category'         => $this->modelCategory,
             'purchase_price'   => $this->purchase_price,
             'client_price'     => $this->client_price,
             'reseller_price'   => $this->reseller_price,
@@ -114,13 +115,9 @@ class Create extends Component
             'purchase_date'    => $this->purchase_date,
             'defects'          => $this->defects,
             'notes'            => $this->notes,
+            'imei'             => $this->imei,
+            'serial_number'    => $this->serial_number,
         ];
-
-        // Add IMEI/serial for single mode
-        if ($this->mode === 'single') {
-            $data['imei'] = $this->imei;
-            $data['serial_number'] = $this->serial_number;
-        }
 
         // Validate using FormRequest
         $validator = Validator::make($data, (new CreateProductRequest())->rules(), (new CreateProductRequest())->messages());
@@ -179,7 +176,7 @@ class Create extends Component
         $productModels = ProductModel::with('brand')
             ->where('is_active', true)
             ->where('is_serialized', true)
-            ->when(!auth()->user()->isAdmin(), fn($q) => $q->where('category', '!=', 'sextoys'))
+            ->when(!request()->user()->isAdmin(), fn($q) => $q->where('category', '!=', 'sextoys'))
             ->orderBy('name')
             ->get()
             ->map(fn($m) => ['id' => $m->id, 'name' => $m->display_label]);

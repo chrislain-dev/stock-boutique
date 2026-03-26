@@ -1,18 +1,18 @@
 <div>
     {{-- Header --}}
-    <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
         <div>
             <h1 class="text-xl font-semibold tracking-tight text-gray-900">Rapports</h1>
             <p class="text-sm text-gray-400 mt-0.5">Analyse des performances commerciales</p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex gap-2 w-full sm:w-auto">
             <button wire:click="exportPdf"
-                    class="inline-flex items-center gap-2 h-9 px-4 rounded-xl border border-gray-200 bg-white text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 h-9 px-4 rounded-xl border border-gray-200 bg-white text-sm text-gray-600 hover:bg-gray-50 transition-colors">
                 <x-heroicon-o-document-text class="w-4 h-4"/>
                 Export PDF
             </button>
             <button wire:click="exportExcel"
-                    class="inline-flex items-center gap-2 h-9 px-4 rounded-xl border border-green-600 bg-green-600 text-white text-sm hover:bg-green-700 transition-colors">
+                    class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 h-9 px-4 rounded-xl border border-green-600 bg-green-600 text-white text-sm hover:bg-green-700 transition-colors">
                 <x-heroicon-o-table-cells class="w-4 h-4"/>
                 Export Excel
             </button>
@@ -20,9 +20,9 @@
     </div>
 
     {{-- Filtre période --}}
-    <div class="flex items-center gap-3 bg-white border border-gray-200 rounded-2xl px-4 py-3 mb-5 flex-wrap">
-        <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider mr-1">Période</span>
-        <div class="flex gap-1.5 flex-wrap">
+    <div class="flex flex-col lg:flex-row items-start lg:items-center gap-3 bg-white border border-gray-200 rounded-2xl px-4 py-3 mb-5">
+        <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Période</span>
+        <div class="flex gap-1.5 flex-wrap w-full lg:w-auto">
             @foreach($periods as $p)
             <button wire:click="$set('period', '{{ $p['id'] }}')"
                     class="h-8 px-3.5 rounded-lg text-sm transition-all border
@@ -35,15 +35,15 @@
         </div>
 
         @if($period === 'custom')
-        <div class="flex items-center gap-2 ml-auto">
+        <div class="flex items-center gap-2 w-full lg:w-auto mt-2 lg:mt-0">
             <input wire:model.live="dateFrom" type="date"
-                   class="h-8 px-3 text-sm border border-gray-200 rounded-lg outline-none focus:border-gray-400"/>
+                   class="flex-1 h-8 px-3 text-sm border border-gray-200 rounded-lg outline-none focus:border-gray-400"/>
             <span class="text-gray-400 text-sm">→</span>
             <input wire:model.live="dateTo" type="date"
-                   class="h-8 px-3 text-sm border border-gray-200 rounded-lg outline-none focus:border-gray-400"/>
+                   class="flex-1 h-8 px-3 text-sm border border-gray-200 rounded-lg outline-none focus:border-gray-400"/>
         </div>
         @else
-        <div class="flex items-center gap-2 ml-auto">
+        <div class="flex items-center gap-2 ml-auto w-full lg:w-auto justify-end mt-2 lg:mt-0">
             <span class="bg-gray-100 border border-gray-200 rounded-lg px-2.5 py-1 text-xs text-gray-600 font-medium">
                 {{ \Carbon\Carbon::parse($dateFrom)->format('d/m/Y') }}
             </span>
@@ -56,7 +56,7 @@
     </div>
 
     {{-- KPI Cards --}}
-    <div class="grid grid-cols-4 gap-3 mb-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
 
         {{-- CA --}}
         <div class="bg-white border border-gray-200 rounded-2xl p-5">
@@ -140,7 +140,7 @@
     {{-- ─── Panel CA ─────────────────────────────────────────── --}}
     @if($activeTab === 'ca')
     <div class="space-y-4">
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="bg-white border border-gray-200 rounded-2xl p-5">
                 <p class="text-sm font-medium mb-1">Évolution du CA</p>
                 <p class="text-xs text-gray-400 mb-4">Chiffre d'affaires quotidien</p>
@@ -157,11 +157,11 @@
             </div>
         </div>
 
-        <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+        <div class="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
             <div class="px-5 py-3 border-b border-gray-100 bg-gray-50">
                 <p class="text-sm font-medium">Détail par jour</p>
             </div>
-            <table class="w-full">
+            <table class="w-full min-w-150">
                 <thead>
                     <tr class="border-b border-gray-100">
                         <th class="text-left text-[11px] font-medium text-gray-400 uppercase tracking-wider px-5 py-2.5">Date</th>
@@ -203,11 +203,11 @@
             </div>
         </div>
 
-        <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+        <div class="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
             <div class="px-5 py-3 border-b border-gray-100 bg-gray-50">
                 <p class="text-sm font-medium">Détail par marque</p>
             </div>
-            <table class="w-full">
+            <table class="w-full min-w-175">
                 <thead>
                     <tr class="border-b border-gray-100">
                         <th class="text-left text-[11px] font-medium text-gray-400 uppercase tracking-wider px-5 py-2.5">Marque</th>
@@ -246,7 +246,7 @@
     {{-- ─── Panel Top Produits ───────────────────────────────── --}}
     @if($activeTab === 'products')
     <div class="space-y-4">
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="bg-white border border-gray-200 rounded-2xl p-5">
                 <p class="text-sm font-medium mb-4">Top 5 par quantité</p>
                 <div style="position:relative;height:200px;">
@@ -261,11 +261,11 @@
             </div>
         </div>
 
-        <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+        <div class="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
             <div class="px-5 py-3 border-b border-gray-100 bg-gray-50">
                 <p class="text-sm font-medium">Top 20 produits</p>
             </div>
-            <table class="w-full">
+            <table class="w-full min-w-150">
                 <thead>
                     <tr class="border-b border-gray-100">
                         <th class="text-left text-[11px] font-medium text-gray-400 uppercase tracking-wider px-5 py-2.5">#</th>
@@ -299,9 +299,9 @@
 
     {{-- ─── Panel Créances ───────────────────────────────────── --}}
     @if($activeTab === 'creances')
-    <div class="grid grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white border border-gray-200 rounded-2xl p-5">
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <div>
                     <p class="text-sm font-medium">Clients particuliers</p>
                     <p class="text-xs text-gray-400 mt-0.5">Total : {{ number_format($creances['total_clients'], 0, ',', ' ') }} {{ config('boutique.devise_symbole') }}</p>
@@ -332,7 +332,7 @@
         </div>
 
         <div class="bg-white border border-gray-200 rounded-2xl p-5">
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <div>
                     <p class="text-sm font-medium">Revendeurs</p>
                     <p class="text-xs text-gray-400 mt-0.5">Total : {{ number_format($creances['total_resellers'], 0, ',', ' ') }} {{ config('boutique.devise_symbole') }}</p>
@@ -366,7 +366,7 @@
 
     {{-- ─── Panel Stock ───────────────────────────────────────── --}}
     @if($activeTab === 'stock')
-    <div class="grid grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white border border-gray-200 rounded-2xl p-5">
             <p class="text-sm font-medium mb-4">Répartition des mouvements</p>
             <div style="position:relative;height:240px;">
@@ -395,7 +395,7 @@
                 ];
                 $barColor = $barColors[$type->value] ?? '#d1d5db';
             @endphp
-            <div class="flex items-center gap-3 mb-3.5">
+            <div class="flex items-center gap-3 mb-3.5 flex-wrap sm:flex-nowrap">
                 <span class="text-sm text-gray-700 w-36 shrink-0">{{ $type->label() }}</span>
                 <div class="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
                     <div class="h-2 rounded-full transition-all duration-500"

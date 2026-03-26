@@ -49,7 +49,7 @@
                 </div>
             </div>
             <div class="hidden lg:block px-4 py-3">
-                <p class="text-[11px] text-gray-300">{{ Setting::get('boutique.nom', config('boutique.nom')) }} · v1.0</p>
+                <p class="text-[11px] text-gray-300">Valtyo · v2.1</p>
             </div>
         </div>
 

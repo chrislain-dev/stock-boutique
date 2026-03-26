@@ -1,4 +1,4 @@
-<div x-data="reprises()" x-init="init()">
+<div x-data="reprises">
 
     <style>
         @keyframes slideUp { from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);} }
@@ -359,8 +359,7 @@
 
     @script
     <script>
-        function reprises() {
-            return {
+        Alpine.data('reprises', () => ({
                 init() {
                     Livewire.hook('morph.updated', () => {
                         setTimeout(() => {
@@ -374,7 +373,7 @@
                     });
                 }
             }
-        }
+        ));
     </script>
     @endscript
 </div>

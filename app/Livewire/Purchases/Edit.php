@@ -27,7 +27,7 @@ class Edit extends Component
 
     public function mount(Purchase $purchase): void
     {
-        abort_unless(auth()->user()->isAdmin(), 403);
+        abort_unless(request()->user()->isAdmin(), 403);
 
         $this->purchase              = $purchase;
         $this->purchase_date         = $purchase->purchase_date->format('Y-m-d');

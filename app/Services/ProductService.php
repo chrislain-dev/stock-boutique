@@ -138,8 +138,11 @@ class ProductService
                 ]);
             }
 
+            $product->forcedByAdmin = true;
+
             $product->update([
-                'imei'           => $data['imei'] ?? $product->imei,
+                'product_model_id' => $data['product_model_id'],
+                'imei'             => $data['imei'] ?? $product->imei,
                 'serial_number'  => $data['serial_number'] ?? $product->serial_number,
                 'state'          => $data['state'],
                 'location'       => $data['location'],

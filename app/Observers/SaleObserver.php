@@ -13,7 +13,7 @@ class SaleObserver
     {
         ActivityLogService::log(
             action: 'create',
-            description: "Vente {$sale->reference} créée — {$sale->total_amount} F",
+            description: "Vente {$sale->reference} créée — " . number_format($sale->total_amount, 0, ',', ' ') . " F",
             model: $sale,
             newValues: $sale->toArray(),
         );

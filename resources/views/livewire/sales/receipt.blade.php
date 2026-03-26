@@ -8,8 +8,8 @@
         @import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
 
         :root {
-            --primary: #18181b;
-            --accent: {{ config('boutique.couleur_principale', '#18181b') }};
+            --primary: {{ config('boutique.theme.primary', '#18181b') }};
+            --accent: {{ config('boutique.theme.primary', '#18181b') }};
             --text: #18181b;
             --muted: #71717a;
             --border: #e4e4e7;
@@ -322,13 +322,10 @@
         {{-- Header --}}
         <div class="receipt-header">
             <div class="shop-logo-area">
-                @if(config('boutique.logo_url'))
-                <img src="{{ config('boutique.logo_url') }}" alt="Logo"
-                     style="width:48px; height:48px; border-radius:12px; object-fit:cover; border:1.5px solid rgba(255,255,255,.25);"/>
-                @else
-                <div class="shop-logo-placeholder">
-                    {{ strtoupper(substr(config('boutique.nom', 'B'), 0, 1)) }}
-                </div>
+                @if($logoUrl)
+                    <img src="{{ $logoUrl }}" alt="Logo"
+                            style="width:48px; height:48px; border-radius:12px; object-fit:cover; border:1.5px solid rgba(255,255,255,.25);"/>
+
                 @endif
                 <div>
                     <div class="shop-name">{{ config('boutique.nom', 'Ma Boutique') }}</div>

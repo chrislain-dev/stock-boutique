@@ -13,7 +13,7 @@ enum ProductCondition: string
     {
         return match ($this) {
             self::SEALED      => 'Scellé',
-            self::REFURBISHED => 'Reconditionné',
+            self::REFURBISHED => 'Venu',
             self::USED        => 'Occasion',
             self::DEFECTIVE   => 'Défectueux',
         };

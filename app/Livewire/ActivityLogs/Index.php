@@ -19,7 +19,7 @@ class Index extends Component
 
     public function mount(): void
     {
-        abort_unless(auth()->user()->isAdmin(), 403);
+        abort_unless(request()->user()->isAdmin(), 403);
     }
 
     public function updatingSearch(): void

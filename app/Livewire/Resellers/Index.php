@@ -138,8 +138,8 @@ class Index extends Component
         $resellers = Reseller::when(
             $this->search,
             fn($q) =>
-            $q->where('name', 'like', '%' . $this->search . '%')
-                ->orWhere('phone', 'like', '%' . $this->search . '%')
+            $q->where('name', 'ilike', '%' . $this->search . '%')
+                ->orWhere('phone', 'ilike', '%' . $this->search . '%')
         )
             ->when($this->filterDebt === 'with_debt', fn($q) => $q->where('solde_du', '>', 0))
             ->when($this->filterDebt === 'no_debt',   fn($q) => $q->where('solde_du', 0))

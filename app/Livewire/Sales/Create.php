@@ -36,7 +36,7 @@ class Create extends Component
 
     // ─── Étape 2 : Produits ───────────────────────────────────
     public array  $items             = [];
-    public string $search_imei       = '';
+    public string $search_query       = '';
     public ?int   $search_product_id = null;
     public string $search_error      = '';
 
@@ -70,7 +70,7 @@ class Create extends Component
         $this->reseller_id       = null;
         $this->customer_name     = '';
         $this->customer_phone    = '';
-        $this->search_imei       = '';
+        $this->search_query       = '';
         $this->search_product_id = null;
         $this->search_error      = '';
         $this->resetErrorBag();
@@ -129,42 +129,34 @@ class Create extends Component
     }
 
     // ─── Recherche produit (panier) ───────────────────────────
-    public function searchByImei(): void
+    public function selectProduct(int $productId): void
     {
         $this->search_error = '';
-        if (empty($this->search_imei)) return;
 
         $product = Product::with('productModel.brand')
-            ->where(
-                fn($q) => $q
-                    ->where('imei', $this->search_imei)
-                    ->orWhere('serial_number', $this->search_imei)
-            )
+            ->where('id', $productId)
             ->where('state', ProductState::AVAILABLE->value)
             ->first();
 
         if (!$product) {
-            $this->search_error = "Aucun produit disponible avec cet identifiant.";
+            $this->search_error = "Produit introuvable ou indisponible.";
             return;
         }
 
+        foreach ($this->items as $item) {
+            if ($item['product_id'] === $product->id) {
+                $this->search_error = "Ce produit est déjà dans le panier.";
+                return;
+            }
+        }
+
         $this->addProductToCart($product);
-        $this->search_imei = '';
+        $this->search_query = ''; // vide le champ après ajout
     }
 
-    public function updatedSearchProductId(): void
+    public function updatedSearchQuery(): void
     {
-        if (!$this->search_product_id) return;
-
-        $product = Product::with('productModel.brand')
-            ->where('id', $this->search_product_id)
-            ->where('state', ProductState::AVAILABLE->value)
-            ->first();
-
-        if ($product) $this->addProductToCart($product);
-        $this->search_product_id = null;
-
-        $this->resetPage();
+        $this->search_error = '';
     }
 
     private function addProductToCart(Product $product): void
@@ -191,7 +183,7 @@ class Create extends Component
             'discount'                => 0,
             'quantity'                => 1,
             'line_total'              => $unitPrice,
-            'is_serialized'           => true,
+            'is_serialized'           => $product->productModel->is_serialized,
         ];
 
         $this->search_error = '';
@@ -200,6 +192,14 @@ class Create extends Component
     public function updateItemPrice(int $index, string $field, string $value): void
     {
         if (!isset($this->items[$index])) return;
+
+        // Pour les non-sérialisés, vérifier le stock max disponible
+        if ($field === 'quantity' && !$this->items[$index]['is_serialized']) {
+            $productModel = ProductModel::find($this->items[$index]['product_model_id']);
+            $maxStock     = $productModel?->quantity_stock ?? 1;
+            $value        = (string) max(1, min((int) $value, $maxStock));
+        }
+
         $this->items[$index][$field] = (int) $value;
         $this->recalcLine($index);
     }
@@ -328,23 +328,57 @@ class Create extends Component
                     'line_total'              => $item['line_total'],
                 ]);
 
-                Product::find($item['product_id'])?->update([
-                    'state'      => ProductState::SOLD->value,
-                    'updated_by' => Auth::id(),
-                ]);
+                $product = Product::with('productModel')->find($item['product_id']);
 
-                StockMovement::create([
-                    'product_model_id' => $item['product_model_id'],
-                    'product_id'       => $item['product_id'],
-                    'type'             => StockMovementType::SALE_OUT->value,
-                    'quantity'         => 1,
-                    'quantity_before'  => 1,
-                    'quantity_after'   => 0,
-                    'location_from'    => ProductLocation::STORE->value,
-                    'location_to'      => ProductLocation::CLIENT->value,
-                    'notes'            => "Vente {$sale->reference}",
-                    'created_by'       => Auth::id(),
-                ]);
+                if ($product?->productModel->is_serialized) {
+                    // ── Sérialisé (téléphone, PC, tablette) → marquer vendu
+                    $product->update([
+                        'state'      => ProductState::SOLD->value,
+                        'updated_by' => Auth::id(),
+                    ]);
+
+                    StockMovement::create([
+                        'product_model_id' => $item['product_model_id'],
+                        'product_id'       => $item['product_id'],
+                        'type'             => StockMovementType::SALE_OUT->value,
+                        'quantity'         => 1,
+                        'quantity_before'  => 1,
+                        'quantity_after'   => 0,
+                        'location_from'    => ProductLocation::STORE->value,
+                        'location_to'      => ProductLocation::CLIENT->value,
+                        'notes'            => "Vente {$sale->reference}",
+                        'created_by'       => Auth::id(),
+                    ]);
+                } else {
+                    // ── Non-sérialisé (accessoire, sextoy) → décrémenter le stock
+                    $productModel   = $product->productModel;
+                    $qtyBefore      = $productModel->quantity_stock;
+                    $qtySold        = $item['quantity'];
+                    $newQty         = max(0, $qtyBefore - $qtySold);
+
+                    $productModel->update(['quantity_stock' => $newQty]);
+
+                    // Si plus de stock → passer le proxy en sold
+                    if ($newQty === 0) {
+                        $product->update([
+                            'state'      => ProductState::SOLD->value,
+                            'updated_by' => Auth::id(),
+                        ]);
+                    }
+
+                    StockMovement::create([
+                        'product_model_id' => $item['product_model_id'],
+                        'product_id'       => $item['product_id'],
+                        'type'             => StockMovementType::SALE_OUT->value,
+                        'quantity'         => $qtySold,
+                        'quantity_before'  => $qtyBefore,
+                        'quantity_after'   => $newQty,
+                        'location_from'    => ProductLocation::STORE->value,
+                        'location_to'      => ProductLocation::CLIENT->value,
+                        'notes'            => "Vente {$sale->reference}",
+                        'created_by'       => Auth::id(),
+                    ]);
+                }
             }
 
             // ── Paiement cash uniquement (jamais le troc) ────
@@ -362,7 +396,7 @@ class Create extends Component
                 ]);
             }
 
-            // ── Troc : créer ou mettre à jour le produit repris
+            // ── Troc : créer ou mettre à jour le produit repris ──
             if ($this->is_trade_in) {
                 $tradeInProductId = $this->trade_in_product_id;
 
@@ -416,8 +450,7 @@ class Create extends Component
             return $sale->id;
         });
 
-        $this->success('Vente enregistrée avec succès !');
-        $this->redirect(route('sales.show', $saleId), navigate: true);
+        $this->dispatch('sale-success', saleId: $saleId, route: route('sales.show', $saleId));
     }
 
     private function buildTradeInNotes(): ?string
@@ -440,20 +473,51 @@ class Create extends Component
 
     public function render()
     {
+        $user = request()->user();
+
         $resellers = Reseller::orderBy('name')
             ->get()
             ->map(fn($r) => ['id' => $r->id, 'name' => $r->name])
             ->toArray();
 
+        $searchQuery = trim($this->search_query);
+
         $availableProducts = Product::with('productModel.brand')
             ->where('state', ProductState::AVAILABLE->value)
+            // ── Filtre rôle ───────────────────────────────────
+            ->when($user->isVendeurSextoys(), fn($q) => $q->whereHas(
+                'productModel',
+                fn($q) => $q->where('category', 'sextoys')
+            ))
+            ->when(!$user->isAdmin() && !$user->isVendeurSextoys(), fn($q) => $q->whereHas(
+                'productModel',
+                fn($q) => $q->where('category', '!=', 'sextoys')
+            ))
+            // ── Filtre recherche ──────────────────────────────
+            ->when($searchQuery, function ($q) use ($searchQuery) {
+                $q->where(function ($q2) use ($searchQuery) {
+                    $q2->where('imei', 'ilike', "%{$searchQuery}%")
+                        ->orWhere('serial_number', 'ilike', "%{$searchQuery}%")
+                        ->orWhereHas('productModel', function ($q3) use ($searchQuery) {
+                            $q3->where('name', 'ilike', "%{$searchQuery}%")
+                                ->orWhereHas(
+                                    'brand',
+                                    fn($q4) => $q4->where('name', 'ilike', "%{$searchQuery}%")
+                                );
+                        });
+                });
+            })
+            ->when(!$searchQuery, fn($q) => $q->limit(0))
             ->orderBy('created_at', 'desc')
+            ->limit(15)
             ->get()
             ->map(fn($p) => [
-                'id'   => $p->id,
-                'name' => $p->productModel->display_label
-                    . ' — '
-                    . ($p->imei ?? $p->serial_number ?? 'Sans ID'),
+                'id'         => $p->id,
+                'name'       => $p->productModel->display_label,
+                'identifier' => $p->imei ?? $p->serial_number ?? '—',
+                'price'      => $this->customer_type === 'reseller'
+                    ? (int) $p->reseller_price
+                    : (int) $p->client_price,
             ])
             ->toArray();
 

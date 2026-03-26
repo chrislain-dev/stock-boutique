@@ -8,7 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('price_history', function (Blueprint $table) {
+        if (Schema::hasTable('price_histories')) return;
+        
+        Schema::create('price_histories', function (Blueprint $table) {
             $table->id();
 
             // ─── Produit concerné ─────────────────────────────────
@@ -52,6 +54,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('price_history');
+        Schema::dropIfExists('price_histories');
     }
 };

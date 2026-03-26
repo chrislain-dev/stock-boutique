@@ -11,7 +11,7 @@ class PurchaseObserver
     {
         ActivityLogService::log(
             action: 'create',
-            description: "Achat {$purchase->reference} créé — {$purchase->total_amount} F",
+            description: "Achat {$purchase->reference} créé — " . number_format($purchase->total_amount, 0, ',', ' ') . " F",
             model: $purchase,
             newValues: $purchase->toArray(),
         );

@@ -9,7 +9,7 @@ class PriceHistory extends Model
 {
     const UPDATED_AT = null;
 
-    protected $table = 'price_history';
+    protected $table = 'price_histories';
 
     protected $fillable = [
         'product_model_id',

@@ -44,7 +44,7 @@ enum ProductState: string
     public function allowedTransitions(): array
     {
         return match ($this) {
-            self::AVAILABLE            => [self::SOLD, self::RESERVED, self::DEFECTIVE, self::IN_REPAIR],
+            self::AVAILABLE            => [self::SOLD, self::RESERVED, self::DEFECTIVE, self::IN_REPAIR, self::TRADE_IN],
             self::RESERVED             => [self::AVAILABLE, self::SOLD],
             self::SOLD                 => [self::RETURNED, self::DEFECTIVE],
             self::RETURNED             => [self::AVAILABLE, self::DEFECTIVE, self::IN_REPAIR],

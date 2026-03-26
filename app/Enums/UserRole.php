@@ -6,18 +6,20 @@ enum UserRole: string
 {
     case ADMIN   = 'admin';
     case VENDEUR = 'vendeur';
+    case VENDEUR_SEXTOYS = 'vendeur_sextoys';
 
     public function label(): string
     {
         return match ($this) {
             self::ADMIN   => 'Administrateur',
             self::VENDEUR => 'Vendeur',
+            self::VENDEUR_SEXTOYS => 'Vendeur Sextoys',
         };
     }
 
     public function canSeePurchasePrice(): bool
     {
-        return $this === self::ADMIN;
+        return $this === self::ADMIN || $this === self::VENDEUR_SEXTOYS || $this === self::VENDEUR;
     }
 
     public function canSeeProfit(): bool
@@ -32,7 +34,7 @@ enum UserRole: string
 
     public function canAdjustStock(): bool
     {
-        return $this === self::ADMIN;
+        return $this === self::ADMIN || $this === self::VENDEUR_SEXTOYS || $this === self::VENDEUR;
     }
 
     public function canManageUsers(): bool

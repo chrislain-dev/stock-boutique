@@ -1,4 +1,4 @@
-<div x-data="salesIndex()" x-init="init()">
+<div x-data="salesIndex">
 
     <style>
         @keyframes slideUp {
@@ -395,22 +395,20 @@
 
     @script
     <script>
-        function salesIndex() {
-            return {
-                init() {
-                    Livewire.hook('morph.updated', () => {
-                        setTimeout(() => {
-                            document.querySelectorAll('tbody .row-animate').forEach((el, i) => {
-                                el.style.animationName = 'none';
-                                void el.offsetWidth;
-                                el.style.animationName = '';
-                                el.style.animationDelay = Math.min(i * 30, 240) + 'ms';
-                            });
-                        }, 50);
-                    });
-                }
+        Alpine.data('salesIndex', () => ({
+            init() {
+                Livewire.hook('morph.updated', () => {
+                    setTimeout(() => {
+                        document.querySelectorAll('tbody .row-animate').forEach((el, i) => {
+                            el.style.animationName = 'none';
+                            void el.offsetWidth;
+                            el.style.animationName = '';
+                            el.style.animationDelay = Math.min(i * 30, 240) + 'ms';
+                        });
+                    }, 50);
+                });
             }
-        }
+        }));
     </script>
     @endscript
 </div>

@@ -9,13 +9,23 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement("ALTER TABLE products DROP CONSTRAINT products_state_check");
-        DB::statement("ALTER TABLE products ADD CONSTRAINT products_state_check CHECK (state::text = ANY (ARRAY['available','sold','reserved','returned','defective','in_repair','returned_to_supplier','trade_in']))");
+        DB::statement('ALTER TABLE products DROP CONSTRAINT IF EXISTS products_state_check');
+        DB::statement('ALTER TABLE products DROP CONSTRAINT IF EXISTS products_valid_state');
+
+        DB::statement("ALTER TABLE products ADD CONSTRAINT products_state_check CHECK (state::text = ANY (ARRAY[
+        'available','sold','reserved','returned','defective','in_repair',
+        'returned_to_supplier','trade_in'
+    ]))");
     }
 
     public function down(): void
     {
-        DB::statement("ALTER TABLE products DROP CONSTRAINT products_state_check");
-        DB::statement("ALTER TABLE products ADD CONSTRAINT products_state_check CHECK (state::text = ANY (ARRAY['available','sold','reserved','returned','defective','in_repair','returned_to_supplier']))");
+        DB::statement('ALTER TABLE products DROP CONSTRAINT IF EXISTS products_state_check');
+        DB::statement('ALTER TABLE products DROP CONSTRAINT IF EXISTS products_valid_state');
+
+        DB::statement("ALTER TABLE products ADD CONSTRAINT products_state_check CHECK (state::text = ANY (ARRAY[
+        'available','sold','reserved','returned','defective','in_repair',
+        'returned_to_supplier','trade_in'
+    ]))");
     }
 };

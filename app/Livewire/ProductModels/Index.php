@@ -3,14 +3,18 @@
 namespace App\Livewire\ProductModels;
 
 use App\Enums\ProductCategory;
+use App\Enums\ProductCondition;
+use App\Enums\ProductLocation;
+use App\Enums\ProductState;
 use App\Models\Brand;
+use App\Models\Product;
 use App\Models\ProductModel;
 use App\Services\ProductModelStatsService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
-use Livewire\WithPagination;
 use Livewire\WithFileUploads;
+use Livewire\WithPagination;
 use Mary\Traits\Toast;
 
 class Index extends Component
@@ -68,6 +72,7 @@ class Index extends Component
 
     // Specs accessoire
     public string $accessory_type = '';
+    public string $sextoy_type = '';
     public string $compatibility  = '';
     public string $connector_type = '';
 
@@ -82,10 +87,21 @@ class Index extends Component
 
     protected function rules(): array
     {
+        $user = request()->user();
+
+        // Détermine les catégories autorisées selon le rôle
+        if ($user->isVendeurSextoys()) {
+            $allowedCategories = 'sextoys';
+        } elseif ($user->isAdmin()) {
+            $allowedCategories = 'telephone,pc,tablet,accessory,sextoys';
+        } else {
+            $allowedCategories = 'telephone,pc,tablet,accessory';
+        }
+
         $rules = [
             'name'      => 'required|string|max:255',
             'brand_id'  => 'required|exists:brands,id',
-            'category'  => 'required|in:telephone,pc,tablet,accessory' . (auth()->user()->isAdmin() ? ',sextoys' : ''),
+            'category'  => 'required|in:' . $allowedCategories,
             'is_active' => 'boolean',
             'image'     => 'nullable|image|max:3072',
             'default_purchase_price'  => 'nullable|numeric|min:0',
@@ -105,6 +121,12 @@ class Index extends Component
             $rules['stock_minimum']  = 'required|integer|min:0';
         }
 
+        if ($this->category === 'sextoys') {
+            $rules['sextoy_type']    = 'required|string|max:100';
+            $rules['quantity_stock'] = 'required|integer|min:0';
+            $rules['stock_minimum']  = 'required|integer|min:0';
+        }
+
         return $rules;
     }
 
@@ -114,6 +136,7 @@ class Index extends Component
         'category.required'       => 'La catégorie est obligatoire.',
         'condition.required'      => 'La condition est obligatoire.',
         'accessory_type.required' => "Le type d'accessoire est obligatoire.",
+        'sextoy_type.required'    => "Le type de sextoy est obligatoire.",
         'image.image'             => "Le fichier doit être une image.",
         'image.max'               => "L'image ne doit pas dépasser 3 Mo.",
     ];
@@ -159,7 +182,7 @@ class Index extends Component
 
     public function updatedCategory(): void
     {
-        $this->is_serialized = $this->category !== 'accessory';
+        $this->is_serialized = !in_array($this->category, ['accessory', 'sextoys']);
 
         if ($this->category === 'sextoys') {
             $this->condition = 'sealed';
@@ -169,6 +192,13 @@ class Index extends Component
     public function openCreateModal(): void
     {
         $this->resetForm();
+
+        if (request()->user()->isVendeurSextoys()) {
+            $this->category      = 'sextoys';
+            $this->is_serialized = false;
+            $this->condition     = 'sealed';
+        }
+
         $this->showModal = true;
     }
 
@@ -204,6 +234,7 @@ class Index extends Component
         $this->connectivity           = $model->connectivity ?? '';
         $this->stylus_support         = $model->stylus_support ?? '';
         $this->accessory_type         = $model->accessory_type ?? '';
+        $this->sextoy_type            = $model->sextoy_type ?? '';
         $this->compatibility          = $model->compatibility ?? '';
         $this->connector_type         = $model->connector_type ?? '';
         $this->quantity_stock         = $model->quantity_stock;
@@ -269,9 +300,12 @@ class Index extends Component
             'connectivity'            => $this->connectivity ?: null,
             'stylus_support'          => $this->stylus_support ?: null,
             'accessory_type'          => $this->accessory_type ?: null,
+            'sextoy_type'             => $this->sextoy_type ?: null,
             'compatibility'           => $this->compatibility ?: null,
             'connector_type'          => $this->connector_type ?: null,
-            'quantity_stock'          => $this->category === 'accessory' ? $this->quantity_stock : 0,
+            'quantity_stock'          => in_array($this->category, ['accessory', 'sextoys'])
+                                        ? $this->quantity_stock
+                                        : 0,
             'stock_minimum'           => $this->stock_minimum,
             'default_purchase_price'  => $this->default_purchase_price,
             'default_client_price'    => $this->default_client_price,
@@ -300,8 +334,18 @@ class Index extends Component
             }
 
             $model->update($data);
+
+            // Sync le Product proxy pour les accessoires
+            if (in_array($this->category, ['accessory', 'sextoys'])) {
+                $this->syncAccessoryProduct($model);
+            }
         } else {
-            ProductModel::create($data);
+            $model = ProductModel::create($data);
+
+            // Créer le Product proxy pour les accessoires
+            if (in_array($this->category, ['accessory', 'sextoys'])) {
+                $this->syncAccessoryProduct($model);
+            }
         }
 
         $this->showModal = false;
@@ -310,6 +354,33 @@ class Index extends Component
         $isEditing
             ? $this->success('Modèle mis à jour.')
             : $this->success('Modèle créé.');
+    }
+
+    private function syncAccessoryProduct(ProductModel $model): void
+    {
+        // Chercher le produit proxy existant pour CE modèle spécifiquement
+        $product = Product::where('product_model_id', $model->id)
+            ->whereNull('imei')
+            ->whereNull('serial_number')
+            ->first();
+
+        $productData = [
+            'product_model_id' => $model->id,
+            'state'            => \App\Enums\ProductState::AVAILABLE,
+            'location'         => \App\Enums\ProductLocation::STORE,
+            'purchase_price'   => $model->default_purchase_price ?? 0,
+            'client_price'     => $model->default_client_price   ?? 0,
+            'reseller_price'   => $model->default_reseller_price ?? 0,
+            'created_by'       => Auth::id(),
+            'updated_by'       => Auth::id(),
+        ];
+
+        if ($product) {
+            $product->forcedByAdmin = true;
+            $product->update(array_merge($productData, ['updated_by' => Auth::id()]));
+        } else {
+            Product::create($productData);
+        }
     }
 
     public function confirmDelete(int $id): void
@@ -369,6 +440,7 @@ class Index extends Component
             'connectivity',
             'stylus_support',
             'accessory_type',
+            'sextoy_type',
             'compatibility',
             'connector_type',
             'default_purchase_price',
@@ -397,14 +469,21 @@ class Index extends Component
     {
         $brands = Brand::active()->orderBy('name')->get();
 
+        $user = request()->user();
+
         $categories = collect(ProductCategory::cases())
-            ->when(!auth()->user()->isAdmin(), fn($c) => $c->filter(
+            ->when($user->isVendeurSextoys(), fn($c) => $c->filter(
+                fn($cat) => $cat === ProductCategory::SEXTOYS
+            ))
+            ->when(!$user->isAdmin() && !$user->isVendeurSextoys(), fn($c) => $c->filter(
                 fn($cat) => $cat !== ProductCategory::SEXTOYS
-            ))->values();
+            ))
+            ->values();
 
         $productModels = ProductModel::with('brand')
-            ->when(!auth()->user()->isAdmin(), fn($q) => $q->where('category', '!=', 'sextoys'))
-            ->when($this->search, fn($q) => $q->where('name', 'like', '%' . $this->search . '%'))
+            ->when($user->isVendeurSextoys(), fn($q) => $q->where('category', 'sextoys'))
+            ->when(!$user->isAdmin() && !$user->isVendeurSextoys(), fn($q) => $q->where('category', '!=', 'sextoys'))
+            ->when($this->search, fn($q) => $q->where('name', 'ilike', '%' . $this->search . '%'))
             ->when($this->selectedCategory, fn($q) => $q->where('category', $this->selectedCategory))
             ->when($this->filterBrand, fn($q) => $q->where('brand_id', $this->filterBrand))
             ->orderBy($this->sortBy['column'], $this->sortBy['direction'])

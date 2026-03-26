@@ -101,9 +101,47 @@
                         <div class="flex items-start justify-between gap-4">
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm font-medium text-gray-800 leading-snug">{{ $item->productModel->display_label }}</p>
+
                                 @if($item->product)
-                                <p class="text-[11px] font-mono text-gray-400 mt-0.5 tracking-wide">{{ $item->product->imei ?? $item->product->serial_number ?? '—' }}</p>
+                                    @php
+                                        $identifier = $item->product->imei ?? $item->product->serial_number ?? null;
+
+                                        $formattedIdentifier = $identifier
+                                            ? trim(chunk_split($identifier, 4, ' '))
+                                            : null;
+                                    @endphp
+                                    @if($identifier)
+                                    <div x-data="{ copied: false }"
+                                        class="inline-flex items-center gap-2 mt-1.5 px-2.5 py-1 rounded-md border border-dashed border-gray-200 bg-gray-50/80 group">
+
+                                        <span class="text-[20px] font-mono font-bold text-gray-700 tracking-wider select-all">
+                                            {{ $formattedIdentifier }}
+                                        </span>
+
+                                        <button
+                                            @click="
+                                                navigator.clipboard.writeText('{{ $identifier }}');
+                                                copied = true;
+                                                setTimeout(() => copied = false, 2000);
+                                            "
+                                            class="shrink-0 text-gray-300 hover:text-gray-600 transition-colors duration-150"
+                                            :title="copied ? 'Copié !' : 'Copier'"
+                                        >
+                                            {{-- Icône copy --}}
+                                            <svg x-show="!copied" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                                                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                                            </svg>
+
+                                            {{-- Icône check --}}
+                                            <svg x-show="copied" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                <path d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                    @endif
                                 @endif
+
                                 @if($item->discount > 0)
                                 <div class="flex items-center gap-2 mt-1">
                                     <span class="text-[11px] text-gray-400">Prix : {{ number_format($item->unit_price, 0, ',', ' ') }} {{ config('boutique.devise_symbole') }}</span>
@@ -373,7 +411,7 @@
                     <div class="{{ $errors->has('pay_amount') ? 'field-error' : '' }}">
                         <label class="block text-xs font-medium text-gray-600 mb-1.5">Montant <span class="text-red-400">*</span></label>
                         <div class="relative">
-                            <input wire:model="pay_amount" type="number" class="w-full h-9 pl-3 pr-14 text-sm border border-gray-200 rounded-xl outline-none bg-white hover:border-gray-300 focus:border-gray-400 transition-all duration-150"/>
+                            <input wire:model="pay_amount" type="number" min="0" step="500" class="w-full h-9 pl-3 pr-14 text-sm border border-gray-200 rounded-xl outline-none bg-white hover:border-gray-300 focus:border-gray-400 transition-all duration-150"/>
                             <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 select-none">{{ config('boutique.devise_symbole') }}</span>
                         </div>
                         @error('pay_amount')<p class="error-msg flex items-center gap-1 text-[11px] text-red-500 mt-1"><x-heroicon-o-exclamation-circle class="w-3.5 h-3.5 shrink-0"/>{{ $message }}</p>@enderror

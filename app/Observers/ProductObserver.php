@@ -19,16 +19,25 @@ class ProductObserver
     public function updated(Product $product): void
     {
         $dirty = $product->getDirty();
-        // Ignorer les champs de traçabilité banals
         unset($dirty['updated_at'], $dirty['updated_by']);
         if (empty($dirty)) return;
+
+        // Normaliser les enums en string pour la sérialisation JSON
+        $newValues = array_map(
+            fn($v) => $v instanceof \BackedEnum ? $v->value : $v,
+            $dirty
+        );
+        $oldValues = array_map(
+            fn($v) => $v instanceof \BackedEnum ? $v->value : $v,
+            array_intersect_key($product->getOriginal(), $dirty)
+        );
 
         ActivityLogService::log(
             action: 'update',
             description: "Produit modifié — " . ($product->imei ?? $product->serial_number ?? "ID {$product->id}"),
             model: $product,
-            oldValues: array_intersect_key($product->getOriginal(), $dirty),
-            newValues: $dirty,
+            oldValues: $oldValues,
+            newValues: $newValues,
         );
     }
 

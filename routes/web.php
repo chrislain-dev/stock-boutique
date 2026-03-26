@@ -5,6 +5,8 @@ use App\Livewire\Dashboard;
 use App\Services\ActivityLogService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\CanvasDownloadController;
+use App\Livewire\ImportPage;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', Login::class)->name('login');
@@ -43,15 +45,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/resellers', \App\Livewire\Resellers\Index::class)->name('resellers.index');
 
     Route::get('/sales/{sale}/receipt', function (\App\Models\Sale $sale) {
-        // Optionnel : vérifier que l'utilisateur a accès à cette vente
-        abort_if(
-            ! Auth::check(),
-            403
-        );
+        abort_if(!Auth::check(), 403);
 
         $sale->load(['items.productModel', 'items.product', 'payments', 'reseller', 'tradeInProduct', 'createdBy']);
 
-        return view('livewire.sales.receipt', compact('sale'));
+        $logoPath = \App\Models\Setting::get('boutique.logo');
+        $logoUrl  = $logoPath ? asset('storage/' . $logoPath) : null;
+
+        return view('livewire.sales.receipt', compact('sale', 'logoUrl'));
     })->name('sales.receipt');
 
     // ─── Stock ────────────────────────────────────────────────
@@ -75,6 +76,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/reprises', \App\Livewire\Reprises\Index::class)->name('reprises.index');
 
     Route::get('/retours-fournisseur', \App\Livewire\SupplierReturns\Index::class)->name('supplier-returns.index');
+
+    // Page Import (Livewire)
+    Route::get('/import', ImportPage::class)->name('import');
+
+    // Téléchargement des canvas Excel
+    Route::prefix('canvas')->name('canvas.')->group(function () {
+        Route::get('/product-model', [CanvasDownloadController::class, 'productModel'])->name('product-model');
+        Route::get('/product',       [CanvasDownloadController::class, 'product'])->name('product');
+        Route::get('/reseller',      [CanvasDownloadController::class, 'reseller'])->name('reseller');
+        Route::get('/supplier',      [CanvasDownloadController::class, 'supplier'])->name('supplier');
+    });
 });
 
 Route::get('/', function () {
@@ -83,6 +95,4 @@ Route::get('/', function () {
         : view('welcome');
 });
 
-Route::get('/test-error', function () {
-    throw new \Exception('Test erreur WhatsApp notification');
-});
+

@@ -164,7 +164,7 @@ class Index extends Component
         $brands = Brand::withCount([
             'products as products_count' => fn($q) => $q->where('state', 'available')
         ])
-            ->when($this->search, fn($q) => $q->where('name', 'like', '%' . $this->search . '%'))
+            ->when($this->search, fn($q) => $q->where('name', 'ilike', '%' . $this->search . '%'))
             ->orderBy($this->sortBy['column'], $this->sortBy['direction'])
             ->paginate(15);
 

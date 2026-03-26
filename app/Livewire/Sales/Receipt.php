@@ -23,7 +23,10 @@ class Receipt extends Component
 
     public function render()
     {
-        return view('livewire.sales.receipt')
-            ->layout('layouts.receipt');
+        $logoUrl = \App\Models\Setting::get('boutique.logo')
+            ? asset('storage/' . \App\Models\Setting::get('boutique.logo'))
+            : null;
+
+        return view('livewire.sales.receipt', compact('sale', 'logoUrl'))->layout('layouts.receipt');
     }
 }

@@ -15,9 +15,9 @@ class Show extends Component
     public function mount(Product $product): void
     {
         // Bloquer les non-admins sur les produits sextoys
-        if (!auth()->user()->isAdmin() && $product->productModel->category->value === 'sextoys') {
-            abort(403);
-        }
+        // if (!request()->user()->isAdmin() && $product->productModel->category->value === 'sextoys') {
+        //     abort(403);
+        // }
 
         $this->product = $product->load([
             'productModel.brand',

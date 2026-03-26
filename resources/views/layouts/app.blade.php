@@ -335,6 +335,15 @@
                     Paramètres
                 </a>
                 @endif
+                <a href="{{ route('import') }}" class="dropdown-item" wire:navigate>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    Import de données
+                </a>
+                <div class="dropdown-sep"></div>
                 <div class="dropdown-sep"></div>
                 <button class="dropdown-item danger" onclick="document.getElementById('logout-form').submit()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -545,73 +554,79 @@
 @livewireScripts
 
 <script>
-// ── Nom utilisateur responsive ─────────────────────────────
-(function() {
-    const nameEl = document.querySelector('.md-name');
-    if (nameEl) {
-        function updateName() {
-            nameEl.style.display = window.innerWidth >= 768 ? 'inline' : 'none';
+(function () {
+
+    // ── Nom utilisateur responsive ─────────────────────────────
+    (function () {
+        const nameEl = document.querySelector('.md-name');
+        if (nameEl) {
+            function updateName() {
+                nameEl.style.display = window.innerWidth >= 768 ? 'inline' : 'none';
+            }
+            updateName();
+            window.addEventListener('resize', updateName, { passive: true });
         }
-        updateName();
-        window.addEventListener('resize', updateName, { passive: true });
-    }
-})();
+    })();
 
-// ── User dropdown ──────────────────────────────────────────
-function toggleUserMenu(e) {
-    e.stopPropagation();
-    const dd = document.getElementById('userDropdown');
-    const icon = document.getElementById('chevronIcon');
-    const isOpen = dd.classList.toggle('open');
-    icon.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0)';
-}
-document.addEventListener('click', function(e) {
-    const dd = document.getElementById('userDropdown');
-    if (dd && !dd.contains(e.target)) {
-        dd.classList.remove('open');
+    // ── User dropdown ──────────────────────────────────────────
+    window.toggleUserMenu = function (e) {
+        e.stopPropagation();
+        const dd = document.getElementById('userDropdown');
         const icon = document.getElementById('chevronIcon');
-        if (icon) icon.style.transform = 'rotate(0)';
+        const isOpen = dd.classList.toggle('open');
+        icon.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0)';
+    };
+
+    document.addEventListener('click', function (e) {
+        const dd = document.getElementById('userDropdown');
+        if (dd && !dd.contains(e.target)) {
+            dd.classList.remove('open');
+            const icon = document.getElementById('chevronIcon');
+            if (icon) icon.style.transform = 'rotate(0)';
+        }
+    });
+
+    // ── Navbar shadow on scroll ────────────────────────────────
+    window.addEventListener('scroll', function () {
+        const nav = document.getElementById('appNav');
+        if (nav) nav.classList.toggle('scrolled', window.scrollY > 4);
+    }, { passive: true });
+
+    // ── Mobile sidebar ─────────────────────────────────────────
+    window.closeSidebar = function () {
+        document.getElementById('appSidebar').classList.remove('open');
+        document.getElementById('sidebarOverlay').classList.remove('active');
+    };
+
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    if (sidebarToggle) {
+        sidebarToggle.addEventListener('click', function () {
+            const sidebar = document.getElementById('appSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const isOpen = sidebar.classList.toggle('open');
+            overlay.classList.toggle('active', isOpen);
+        });
     }
-});
 
-// ── Navbar shadow on scroll ────────────────────────────────
-window.addEventListener('scroll', function() {
-    const nav = document.getElementById('appNav');
-    if (nav) nav.classList.toggle('scrolled', window.scrollY > 4);
-}, { passive: true });
-
-// ── Mobile sidebar ─────────────────────────────────────────
-function closeSidebar() {
-    document.getElementById('appSidebar').classList.remove('open');
-    document.getElementById('sidebarOverlay').classList.remove('active');
-}
-
-const sidebarToggle = document.getElementById('sidebarToggle');
-if (sidebarToggle) {
-    sidebarToggle.addEventListener('click', function() {
-        const sidebar = document.getElementById('appSidebar');
-        const overlay = document.getElementById('sidebarOverlay');
-        const isOpen = sidebar.classList.toggle('open');
-        overlay.classList.toggle('active', isOpen);
+    // Fermer sidebar au clic sur un lien (mobile)
+    document.querySelectorAll('.sidebar-item').forEach(link => {
+        link.addEventListener('click', function () {
+            if (window.innerWidth <= 768) window.closeSidebar();
+        });
     });
-}
 
-// Fermer sidebar au clic sur un lien (mobile)
-document.querySelectorAll('.sidebar-item').forEach(link => {
-    link.addEventListener('click', function() {
-        if (window.innerWidth <= 768) closeSidebar();
+    // ── Page transition ────────────────────────────────────────
+    document.addEventListener('livewire:navigating', function () {
+        const overlay = document.getElementById('pageTransition');
+        if (overlay) overlay.classList.add('active');
     });
-});
 
-// ── Page transition ────────────────────────────────────────
-document.addEventListener('livewire:navigating', function() {
-    const overlay = document.getElementById('pageTransition');
-    if (overlay) overlay.classList.add('active');
-});
-document.addEventListener('livewire:navigated', function() {
-    const overlay = document.getElementById('pageTransition');
-    if (overlay) overlay.classList.remove('active');
-});
+    document.addEventListener('livewire:navigated', function () {
+        const overlay = document.getElementById('pageTransition');
+        if (overlay) overlay.classList.remove('active');
+    });
+
+})();
 </script>
 </body>
 </html>

@@ -26,5 +26,13 @@ class UserSeeder extends Seeder
             'role'      => UserRole::VENDEUR,
             'is_active' => true,
         ]);
+
+        User::create([
+            'name'      => 'Vendeur Sextoys Test',
+            'email'     => 'vendeur-sextoys@techshop.bj',
+            'password'  => Hash::make('vendeur123'),
+            'role'      => UserRole::VENDEUR_SEXTOYS,
+            'is_active' => true,
+        ]);
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ProductCategory;
+use App\Models\ProductModel;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,7 +14,7 @@ class CreateProductRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true; // Livewire components will handle authorization
+        return true;
     }
 
     /**
@@ -22,56 +24,35 @@ class CreateProductRequest extends FormRequest
      */
     public function rules(): array
     {
+        $modelId = $this->input('product_model_id');
+        $model = $modelId ? ProductModel::find($modelId) : null;
+        $category = $model?->category;
+
         return [
-            'product_model_id' => [
-                'required',
-                'integer',
-                Rule::exists('product_models', 'id')->whereNull('deleted_at'),
-            ],
-            'purchase_price' => [
-                'required',
-                'numeric',
-                'min:0',
-            ],
-            'client_price' => [
-                'required',
-                'numeric',
-                'min:0',
-                'gte:purchase_price', // Client price must be >= purchase
-            ],
-            'reseller_price' => [
-                'required',
-                'numeric',
-                'min:0',
-            ],
+            'product_model_id' => ['required', 'integer', Rule::exists('product_models', 'id')->whereNull('deleted_at')],
+            'purchase_price'   => ['required', 'numeric', 'min:0'],
+            'client_price'     => ['required', 'numeric', 'min:0', 'gte:purchase_price'],
+            'reseller_price'   => ['required', 'numeric', 'min:0'],
+
+            // IMEI obligatoire si catégorie = telephone
             'imei' => [
+                Rule::requiredIf($category === ProductCategory::TELEPHONE),
                 'nullable',
                 'string',
-                'unique:products,imei', // IMEI globally unique
+                'unique:products,imei',
             ],
+
+            // No Série obligatoire si catégorie = pc ou tablet
             'serial_number' => [
+                Rule::requiredIf(in_array($category, [ProductCategory::PC, ProductCategory::TABLET])),
                 'nullable',
                 'string',
             ],
-            'supplier_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('suppliers', 'id')->whereNull('deleted_at'),
-            ],
-            'purchase_date' => [
-                'required',
-                'date',
-                'before_or_equal:today',
-            ],
-            'defects' => [
-                'nullable',
-                'string',
-            ],
-            'notes' => [
-                'nullable',
-                'string',
-                'max:1000',
-            ],
+
+            'supplier_id'   => ['nullable', 'integer', Rule::exists('suppliers', 'id')->whereNull('deleted_at')],
+            'purchase_date' => ['required', 'date', 'before_or_equal:today'],
+            'defects'       => ['nullable', 'string'],
+            'notes'         => ['nullable', 'string', 'max:1000'],
         ];
     }
 
@@ -99,6 +80,8 @@ class CreateProductRequest extends FormRequest
             'purchase_date.date' => 'La date d\'achat n\'est pas valide.',
             'purchase_date.before_or_equal' => 'La date d\'achat ne peut pas être dans le futur.',
             'notes.max' => 'Les notes ne peuvent pas dépasser 1000 caractères.',
+            'imei.required'          => "L'IMEI est obligatoire pour les téléphones.",
+            'serial_number.required' => "Le numéro de série est obligatoire pour les PC et Tablettes.",
         ];
     }
 }

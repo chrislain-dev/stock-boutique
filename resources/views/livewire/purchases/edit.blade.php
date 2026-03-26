@@ -200,7 +200,7 @@
                     <label class="block text-xs font-medium text-gray-600 mb-1.5">Montant payé</label>
                     <div class="relative">
                         <x-heroicon-o-banknotes class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"/>
-                        <input wire:model="paid_amount" type="number"
+                        <input wire:model="paid_amount" type="number" min="0" step="500"
                                class="w-full h-9 pl-9 pr-14 text-sm border border-gray-200 rounded-xl outline-none bg-white
                                       hover:border-gray-300 focus:border-gray-400 transition-all duration-150"/>
                         <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 select-none">

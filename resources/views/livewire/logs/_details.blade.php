@@ -41,6 +41,13 @@
         'barcode'                 => 'Code-barres',
         'selling_price'           => 'Prix de vente',
         'description'             => 'Description',
+        'trade_in_value'            => 'Valeur reprise',
+        'trade_in_status'           => 'Statut reprise',
+        'trade_in_notes'            => 'Notes reprise',
+        'is_trade_in'              => 'Reprise ?',
+        'trade_in_product_id'      => 'ID produit repris',
+        'state'                    => 'État',
+        'reseller'                 => 'Revendeur',
     ];
 
     $statusLabels = [
@@ -60,6 +67,9 @@
         'mobile'    => 'Mobile Money',
         'admin'     => 'Administrateur',
         'seller'    => 'Vendeur',
+
+        'available'                => 'Disponible',
+        'sold'                     => 'Vendu',
     ];
 
     $amountFields = ['total_amount', 'paid_amount', 'price', 'selling_price', 'line_total', 'purchase_price_snapshot'];

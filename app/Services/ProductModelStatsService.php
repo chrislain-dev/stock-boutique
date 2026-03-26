@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\ProductModel;
-use App\Models\SaleItem;
 use Illuminate\Support\Facades\DB;
 
 class ProductModelStatsService
@@ -12,7 +11,7 @@ class ProductModelStatsService
     {
         [$startDate, $endDate] = $this->getPeriodDates($period);
 
-        $categories = ['telephone', 'pc', 'tablet', 'accessory'];
+        $categories = ['telephone', 'pc', 'tablet', 'accessory', 'sextoys'];
         $stats = [];
 
         foreach ($categories as $category) {

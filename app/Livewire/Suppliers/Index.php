@@ -158,8 +158,8 @@ class Index extends Component
         $suppliers = Supplier::withCount('purchases')
             ->when(
                 $this->search,
-                fn($q) => $q->where('name', 'like', '%' . $this->search . '%')
-                    ->orWhere('phone', 'like', '%' . $this->search . '%')
+                fn($q) => $q->where('name', 'ilike', '%' . $this->search . '%')
+                    ->orWhere('phone', 'ilike', '%' . $this->search . '%')
             )
             ->orderBy($this->sortBy['column'], $this->sortBy['direction'])
             ->paginate(15);

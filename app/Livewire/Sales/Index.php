@@ -5,6 +5,7 @@ namespace App\Livewire\Sales;
 use App\Enums\PaymentStatus;
 use App\Models\Reseller;
 use App\Models\Sale;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Mary\Traits\Toast;
@@ -28,6 +29,20 @@ class Index extends Component
     {
         $sales = Sale::query()
             ->with(['reseller', 'createdBy', 'items'])
+            ->when(
+                request()->user()->isVendeurSextoys(),
+                fn($q) => $q->whereHas(
+                    'items.productModel',
+                    fn($q) => $q->where('category', 'sextoys')
+                )
+            )
+            ->when(
+                !request()->user()->isAdmin() && !request()->user()->isVendeurSextoys(),
+                fn($q) => $q->whereHas(
+                    'items.productModel',
+                    fn($q) => $q->where('category', '!=', 'sextoys')
+                )
+            )
             ->when(
                 $this->search,
                 fn($q) =>
@@ -68,11 +83,30 @@ class Index extends Component
             ->prepend(['id' => '', 'name' => 'Tous les statuts'])
             ->toArray();
 
+        $user = request()->user();
+
+        $salesBase = Sale::query()
+            ->when(
+                $user->isVendeurSextoys(),
+                fn($q) => $q->whereHas(
+                    'items.productModel',
+                    fn($q) => $q->where('category', 'sextoys')
+                )
+            )
+            ->when(
+                !$user->isAdmin() && !$user->isVendeurSextoys(),
+                fn($q) => $q->whereHas(
+                    'items.productModel',
+                    fn($q) => $q->where('category', '!=', 'sextoys')
+                )
+            );
+
         $stats = [
-            'ca_today'       => Sale::today()->sum('total_amount'),
-            'ca_month'       => Sale::thisMonth()->sum('total_amount'),
-            'unpaid_total'   => Sale::where('payment_status', '!=', PaymentStatus::PAID->value)->sum(\Illuminate\Support\Facades\DB::raw('total_amount - paid_amount')),
-            'count_today'    => Sale::today()->count(),
+            'ca_today'     => (clone $salesBase)->today()->sum('total_amount'),
+            'ca_month'     => (clone $salesBase)->thisMonth()->sum('total_amount'),
+            'unpaid_total' => (clone $salesBase)->where('payment_status', '!=', PaymentStatus::PAID->value)
+                ->sum(DB::raw('total_amount - paid_amount')),
+            'count_today'  => (clone $salesBase)->today()->count(),
         ];
 
         return view('livewire.sales.index', compact('sales', 'statuses', 'stats'))

@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\ProductLocation;
 use App\Enums\StockMovementType;
+use App\Models\Product;
+use App\Models\ProductModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +39,8 @@ class StockMovement extends Model
         'quantity_before' => 'integer',
         'quantity_after'  => 'integer',
         'created_at'      => 'datetime',
+        'location_from' => ProductLocation::class,
+        'location_to'   => ProductLocation::class,
     ];
 
     // ─── Relations ────────────────────────────────────────────
